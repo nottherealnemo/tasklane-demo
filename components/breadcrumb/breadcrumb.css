@@ -1,0 +1,50 @@
+/* Kinetic — Breadcrumb */
+.kx-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kx-breadcrumb-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--kx-font-family-sans);
+  font-size: var(--kx-breadcrumb-font-size);
+  color: var(--kx-color-fg-muted);
+}
+.kx-breadcrumb li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kx-breadcrumb-gap);
+  min-width: 0;
+}
+/* Separator is generated, so screen readers don't announce it. */
+.kx-breadcrumb li + li::before {
+  content: "/";
+  color: var(--kx-color-fg-subtle);
+}
+.kx-breadcrumb a {
+  color: var(--kx-color-fg-muted);
+  text-decoration: none;
+  border-radius: var(--kx-breadcrumb-link-radius);
+  transition: color var(--kx-duration-fast) var(--kx-easing-standard);
+}
+.kx-breadcrumb a:hover {
+  color: var(--kx-color-fg-default);
+  text-decoration: underline;
+}
+.kx-breadcrumb a:focus-visible {
+  outline: none;
+  box-shadow: var(--kx-shadow-focus);
+}
+.kx-breadcrumb [aria-current="page"] {
+  color: var(--kx-color-fg-default);
+  font-weight: var(--kx-breadcrumb-current-font-weight);
+}
+/* Long trails: truncate each crumb instead of overflowing on narrow screens. */
+.kx-breadcrumb a,
+.kx-breadcrumb [aria-current="page"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 27ch;
+}

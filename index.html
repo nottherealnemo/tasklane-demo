@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+<script>{ const t = localStorage.getItem("tasklane.theme"); if (t) document.documentElement.dataset.theme = t; }</script>
+<title>Task overview · Kinetic example</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23141414'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./dist/tokens.css" />
+<link rel="stylesheet" href="./components/button/button.css" />
+<link rel="stylesheet" href="./components/avatar/avatar.css" />
+<link rel="stylesheet" href="./components/checkbox/checkbox.css" />
+<link rel="stylesheet" href="./components/breadcrumb/breadcrumb.css" />
+<link rel="stylesheet" href="./components/progress/progress.css" />
+<link rel="stylesheet" href="./components/dialog/dialog.css" />
+<link rel="stylesheet" href="./components/field/field.css" />
+<link rel="stylesheet" href="./components/input/input.css" />
+<link rel="stylesheet" href="./components/select/select.css" />
+<link rel="stylesheet" href="./components/dropdown-menu/dropdown-menu.css" />
+<link rel="stylesheet" href="./components/toast/toast.css" />
+<link rel="stylesheet" href="./components/popover/popover.css" />
+<link rel="stylesheet" href="./components/sheet/sheet.css" />
+<link rel="stylesheet" href="./components/slider/slider.css" />
+<style>
+/* Kinetic example: a full-viewport task overview composed from Kinetic tokens and components.
+   Layout and the two charts are page-specific; every colour, radius and font comes from tokens, so data-theme="dark" works.
+   Lucide 1.74.0 icons (ISC/MIT, see icons/lucide). All people and data are fictional.
+
+   Responsive sheet (mobile first; sizes measured from this content, not from devices)
+   - Shell, by viewport: tab bar, then a 64px rail from 30em (below that a rail takes over 12% of the width),
+     then the 212px sidebar from 74em (it leaves the page the 56rem its two columns need, plus 16px of headroom).
+   - Page grid, by "page" container: stats 1-up, 2-up from 19.5rem, 4-up from 40rem (a stat needs 149px);
+     main and side columns from 56rem (the side column keeps 290px).
+   - Cards, by "card" container: stat ticks from 13.75rem; chart legend beside the title from 33rem;
+     donut beside its list from 26rem; timeline as one row per project from 44.5rem, stacked below.
+   - Height: the chart and the timeline take the height their row or the window gives them.
+   - Fluid: page gutter 16 to 24px and page title 22 to 26px, 360 to 1280px wide. Control text stays fixed.
+   - Touch, by pointer and never by width: 44px targets. The rail shows icons only; it opens over the page with its labels for a mouse, the keyboard or a tap.
+   - The page fills the window at every size, so there is no maximum width. */
+*, *::before, *::after { box-sizing: border-box; }
+:root {
+  --app: var(--kx-color-bg-rail);        /* chrome + page */
+  --panel: var(--kx-color-bg-default);   /* content surface */
+  --card: var(--kx-color-bg-elevated);
+  --line: var(--kx-color-border-default);
+  --line-strong: var(--kx-color-border-strong);
+  --well: var(--kx-color-bg-muted);
+  --ink: var(--kx-color-action-bg);
+  --on-ink: var(--kx-color-action-fg);
+  --text: var(--kx-color-fg-default);
+  --muted: var(--kx-color-fg-subtle);
+  --subtle: var(--kx-color-fg-subtle);
+  --bar: var(--kx-color-border-default);
+  --bar-hot: var(--kx-color-fg-disabled);
+  --good: var(--kx-color-status-success-bg); --bad: var(--kx-color-status-danger-bg);
+  --r-card: var(--kx-radius-lg); --r-ctl: var(--kx-radius-md);
+  --h: var(--kx-button-height-md); /* every control in the top bar and the header is one height */
+  --pad: clamp(1rem, 0.8043rem + 0.8696vw, 1.5rem);
+  --tabbar: 49px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --sans: var(--kx-font-family-sans);
+}
+html, body { margin: 0; height: 100%; }
+body { font: 13px/1.45 var(--sans); color: var(--text); background: var(--app); -webkit-font-smoothing: antialiased; }
+svg.i { width: 16px; height: 16px; flex: none; }
+button { font: inherit; color: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Shell. The same nav is a tab bar, a rail or a sidebar. */
+.app { min-height: 100vh; min-height: 100dvh; padding-bottom: calc(var(--tabbar) + var(--safe-b)); }
+.side { position: fixed; z-index: 10; inset: auto 0 0; padding: 0 max(4px, env(safe-area-inset-right)) var(--safe-b) max(4px, env(safe-area-inset-left)); background: var(--panel); border-top: 1px solid var(--line); }
+.brand, .me { display: none; }
+.brand { align-items: center; justify-content: center; gap: 9px; height: 36px; margin-bottom: 14px; font-weight: 650; font-size: 15px; text-decoration: none; }
+.brand-mark { flex: none; width: 26px; height: 26px; border-radius: 8px; background: var(--ink); color: var(--on-ink); display: grid; place-items: center; }
+.brand-mark svg { width: 15px; height: 15px; }
+.brand-text, .me .me-text { display: none; }
+.nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: var(--tabbar); border-radius: var(--r-ctl); text-decoration: none; color: var(--kx-color-fg-muted); font-size: 10px; line-height: 1.2; font-weight: 500; }
+.nav a:focus-visible { outline-offset: -2px; }
+.nav a[aria-current] { color: var(--text); font-weight: 650; }
+.nav a[aria-current] svg { stroke-width: 2.5; }
+.me { margin-top: auto; }
+.account { height: auto; }
+.account > button { display: flex; align-items: center; gap: 10px; min-width: var(--h); min-height: var(--h); justify-content: center; padding: 0; border: 0; border-radius: var(--r-ctl); background: none; text-align: start; cursor: pointer; }
+.account p { margin: 0; }
+.account .line { display: block; }
+.account .role { color: var(--muted); font-size: 12px; }
+.account .kx-menu-list { min-width: 200px; }
+.top-end .account { margin-inline-end: calc((28px - var(--h)) / 2); } /* the avatar, not its 40px target, lines up with the cards */
+.account .who { padding: 6px 12px 10px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
+.account .group { padding: 4px 12px; color: var(--muted); font-size: 12px; }
+.me .kx-menu-list { top: auto; bottom: calc(100% + 6px); }
+.kx-toast-region { right: max(var(--kx-toast-inset), env(safe-area-inset-right)); bottom: max(var(--kx-toast-inset), var(--safe-b)); width: min(var(--kx-toast-width), 100vw - max(var(--kx-toast-inset), env(safe-area-inset-right)) - max(var(--kx-toast-inset), env(safe-area-inset-left))); }
+@media (width < 30em) {
+  html { scroll-padding-bottom: calc(var(--tabbar) + var(--safe-b) + 8px); }
+  .kx-toast-region { bottom: calc(var(--tabbar) + var(--safe-b) + 12px); }
+}
+/* A touch keyboard takes about 40% of the screen, so the tab bar gives its space back while you type. */
+@media (width < 30em) and (pointer: coarse) { .app:has(#q:focus) .side { display: none; } }
+
+@media (width >= 30em) {
+  .app { display: grid; grid-template-columns: calc(64px + env(safe-area-inset-left)) minmax(0, 1fr); height: 100vh; height: 100dvh; min-height: 0; padding-bottom: 0; }
+  .side { position: static; display: flex; flex-direction: column; align-items: center; min-height: 0; overflow-y: auto; padding: 16px 0 max(12px, var(--safe-b)) env(safe-area-inset-left); background: none; border: 0; }
+  .brand, .me { display: flex; }
+  .nav { grid-template-columns: 56px; gap: 2px; justify-items: center; }
+  .nav a { width: 40px; height: 36px; }
+  .nav a span { display: none; }
+  .nav a[aria-current] { background: var(--card); box-shadow: var(--kx-shadow-sm); }
+  .nav a[aria-current] svg { stroke-width: 2; }
+}
+/* Rail: icons only. Pointing at it, moving into it with the keyboard or tapping it opens it over the page, with the labels.
+   Icons keep their place and the page keeps its width. */
+@media (30em <= width < 74em) {
+  .side { --in-x: 12px; position: relative; z-index: 10; background: var(--app); /* always, so the page never shows through while it closes */ align-items: stretch; width: calc(64px + env(safe-area-inset-left)); padding-inline: calc(var(--in-x) + env(safe-area-inset-left)) var(--in-x); transition: width 240ms var(--kx-easing-emphasized) 80ms, box-shadow 240ms 80ms; }
+  .brand { justify-content: flex-start; padding-inline-start: calc(19px - var(--in-x)); overflow: hidden; }
+  .nav { grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
+  .nav a { flex-direction: row; justify-content: flex-start; gap: 10px; width: auto; padding-inline-start: calc(24px - var(--in-x)); overflow: hidden; font-size: inherit; line-height: inherit; }
+  .me .account, .me .account > button { width: 100%; min-width: 0; }
+  .me .account > button { justify-content: flex-start; padding: 6px 0 6px calc(16px - var(--in-x)); overflow: hidden; }
+  .me .kx-menu-list { min-width: 100%; }
+  .nav a span, .brand-text, .me .me-text { display: block; white-space: nowrap; opacity: 0; transition: opacity 120ms 80ms; }
+  .side:is([data-open], :not([data-shut]):has(:focus-visible), :has([aria-expanded="true"])) { width: calc(212px + env(safe-area-inset-left)); box-shadow: 1px 0 0 var(--line), var(--kx-shadow-lg); }
+  .side:is([data-open], :not([data-shut]):has(:focus-visible), :has([aria-expanded="true"])) :is(.nav a span, .brand-text, .me-text) { opacity: 1; transition-duration: 140ms; transition-delay: 90ms; }
+}
+@media (30em <= width < 74em) and (pointer: coarse) { .side { --in-x: 10px; } .nav a { height: 44px; } }
+/* The account menu sticks out of the rail, so it only becomes a scroller when the window is too short for it. */
+@media (30em <= width < 74em) and (height >= 24em) { .side { overflow: visible; } }
+@media (30em <= width < 74em) and (height < 30em) { .brand { display: none; } }
+@media (30em <= width < 74em) and (height < 24em) { .me { display: none; } } /* the top bar has the same menu */
+@media (width >= 74em) {
+  .app { grid-template-columns: calc(212px + env(safe-area-inset-left)) minmax(0, 1fr); }
+  .side { align-items: stretch; padding-inline: calc(12px + env(safe-area-inset-left)) 12px; }
+  .brand { justify-content: flex-start; padding: 0 8px; }
+  .brand-text, .me .me-text { display: block; }
+  .nav { grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
+  .nav a { flex-direction: row; justify-content: flex-start; gap: 10px; width: auto; padding: 0 10px; font-size: inherit; line-height: inherit; }
+  .nav a span { display: block; }
+  .me, .me .account, .me .account > button { width: 100%; }
+  .me .account > button { justify-content: flex-start; padding: 6px; }
+  .me .kx-menu-list { min-width: 100%; }
+}
+@media (hover: hover) { .nav a:not([aria-current]):hover, .account > button:hover { background: var(--kx-color-bg-muted); } }
+
+/* Avatars */
+.kx-avatar { flex: none; }
+.seg-bar .kx-avatar { --kx-avatar-size: 20px; --kx-avatar-group-overlap: -2px; font-size: 9px; } /* no initial is covered */
+
+/* Content panel. On phones the page itself scrolls; from the rail up the panel does. */
+.main { min-width: 0; background: var(--panel); }
+.scroll { container: page / inline-size; position: relative; padding: max(12px, env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right)) var(--pad) max(var(--pad), env(safe-area-inset-left)); }
+@media (width >= 30em) {
+  .main { margin: 8px max(8px, env(safe-area-inset-right)) 8px 0; border-radius: 18px; border: 1px solid var(--line); min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .scroll { --iy: 12px; --ix: 4px; display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; margin: var(--iy) var(--ix) var(--iy) 0;
+    padding: calc(var(--pad) - var(--iy)) calc(var(--pad) - var(--ix)) calc(var(--pad) - var(--iy)) var(--pad); scrollbar-width: thin; scrollbar-color: var(--kx-color-border-strong) transparent; }
+}
+
+.topbar { scroll-margin-top: 60px; display: flex; align-items: center; gap: 8px; min-height: var(--h); }
+
+.top-end { flex: 1; min-width: 0; display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.search { min-width: 0; display: flex; align-items: center; gap: 8px; flex: 1; height: var(--h); padding: 0 6px 0 10px; border-radius: var(--r-ctl); background: var(--card); border: 1px solid var(--line); }
+.search { border-color: var(--kx-color-border-control); }
+.search:focus-within { border-color: var(--kx-color-border-focus); box-shadow: var(--kx-shadow-focus); }
+.search svg { color: var(--muted); }
+.search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; height: 100%; }
+.search input::placeholder { color: var(--subtle); }
+.keycap { font: 500 11px/1 var(--sans); color: var(--muted); background: var(--well); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+
+.kx-breadcrumb, .keycap { display: none; }
+@container page (width >= 32rem) { /* 150 breadcrumb + 200 search + bell, avatar and gaps */
+  .kx-breadcrumb { display: block; }
+  .search { flex: 0 1 260px; }
+}
+@media (hover: hover) and (pointer: fine) { .keycap { display: block; } } /* a shortcut hint is for a keyboard */
+
+.kx-btn { white-space: nowrap; }
+.kx-btn svg.i { width: 16px; height: 16px; }
+/* Square icon-only buttons: the library has no icon-only Button size yet, so the page sets width = height. */
+.kx-btn[data-icon] { aspect-ratio: 1; padding: 0; position: relative; }
+.ping { position: absolute; top: 8px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--kx-color-fg-default); box-shadow: 0 0 0 2px var(--panel); }
+.ping[hidden] { display: none; }
+.topbar > .kx-btn, .top-end > .kx-btn { flex: none; }
+.head-actions .kx-menu { width: auto; height: auto; }
+.head-actions .kx-menu-trigger { width: 100%; }
+.empty { margin: 10px 0 0; color: var(--muted); }
+.empty[hidden] { display: none; }
+
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; margin: 22px 0 18px; }
+.head .hi { margin: 0 0 2px; color: var(--muted); }
+.head h1 { margin: 0; font-size: clamp(1.375rem, 1.2772rem + 0.4348vw, 1.625rem); font-weight: 650; letter-spacing: -.02em; }
+.head .sub { margin: 4px 0 0; color: var(--muted); }
+.head-actions { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.head-actions > * { flex: 1; justify-content: center; }
+@container page (width >= 39rem) { /* 301 text + 14 + 308 actions */
+  .head-actions { width: auto; }
+  .head-actions > * { flex: none; }
+}
+
+/* Cards */
+/* In a tall window the rows share the spare height, except the stats. */
+.grid { flex: 1 0 auto; display: grid; gap: 12px; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: max-content; }
+.grid > * { grid-column: 1 / -1; min-width: 0; }
+@container page (width >= 19.5rem) { .grid > .stat-card { grid-column: span 6; } }
+@container page (width >= 40rem) { .grid > .stat-card { grid-column: span 3; } }
+@container page (width >= 56rem) { .grid > :is(.c-2, .c-3) { grid-column: span 8; } .grid > .c-1 { grid-column: span 4; } }
+.lists { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); }
+.card { container: card / inline-size; position: relative; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); padding: 16px; min-width: 0; }
+.card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.card h2 { margin: 0; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.card h2 .ic { width: 26px; height: 26px; border-radius: 8px; background: var(--well); display: grid; place-items: center; }
+.card h2 .ic svg { width: 14px; height: 14px; }
+.card .sub { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+.tools { display: flex; align-items: center; gap: 6px; }
+
+/* Stats */
+.stat { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
+.stat .label { font-weight: 500; white-space: nowrap; }
+.stat .sic { justify-self: end; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); }
+.stat .sic svg { width: 14px; height: 14px; }
+.stat .value { font-size: 30px; font-weight: 600; letter-spacing: -.02em; line-height: 1.1; margin-top: 10px; }
+.stat .foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.stat .ticks { display: none; grid-row: 2 / span 2; grid-column: 2; align-self: end; gap: 2px; height: 22px; }
+@container card (width >= 13.75rem) { .stat .foot { grid-column: 1; } .stat .ticks { display: flex; } } /* 115 comparison + 10 + 94 ticks */
+.stat .ticks i { width: 2px; background: var(--line-strong); border-radius: 1px; transition: background-color var(--kx-duration-base); }
+.stat .ticks i[data-on] { background: var(--ink); }
+.chg { display: inline-flex; align-items: center; gap: 2px; font-weight: 600; color: var(--text); }
+.chg svg { width: 13px; height: 13px; }
+.chg svg[hidden] { display: none; }
+.chg[data-good="true"] { color: var(--good); } .chg[data-good="false"] { color: var(--bad); }
+
+/* Activity chart */
+.legend { display: flex; gap: 12px; color: var(--muted); font-size: 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 8px; height: 8px; border-radius: 50%; background: var(--kx-color-data-primary); }
+.legend i.created { background: transparent; box-shadow: inset 0 0 0 2px var(--bar-hot); }
+.act { display: flex; flex-direction: column; }
+.act .card-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.act .tools { display: contents; }
+.act .legend { grid-area: 2 / 1 / auto / -1; }
+@container card (width >= 33rem) { /* 250 text + 10 + 267 legend and menu */
+  .act .card-head { display: flex; }
+  .act .tools { display: flex; }
+}
+/* The chart fills whatever height the row gives the card; the SVG is absolute so it never makes the row taller. */
+.chart { position: relative; flex: 1; min-height: 210px; margin-top: 10px; touch-action: pan-y; }
+.chart svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.axis { font: 11px var(--sans); fill: var(--subtle); }
+.tip { position: absolute; pointer-events: none; transform: translate(-50%, calc(-100% - 8px)); min-width: 132px; padding: 8px 10px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--kx-shadow-md); font-size: 12px; }
+.tip[hidden] { display: none; }
+.tip b { display: block; margin-bottom: 4px; white-space: nowrap; }
+.tip div { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); }
+.tip div span:last-child { color: var(--text); font-weight: 600; }
+/* Status donut */
+.status { display: grid; justify-items: center; align-items: center; gap: 16px 32px; margin-top: 14px; }
+.status svg { width: 100%; max-width: 168px; height: auto; }
+.status ul { width: 100%; }
+@container card (width >= 26rem) { .status { grid-template-columns: 168px minmax(0, 1fr); } } /* 168 donut + 32 + 192 list, and wider than a card gets above the tab bar, so it changes once */
+.status ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.status li { display: grid; grid-template-columns: 1fr 2.5em 3em; gap: 8px; align-items: center; padding: 6px 4px; }
+.status li span:first-child { display: flex; align-items: center; gap: 8px; }
+.status li i { width: 8px; height: 8px; border-radius: 50%; }
+.status li b, .status li span:last-child { text-align: right; }
+.status li span:last-child { color: var(--muted); }
+
+/* Timeline. Base: each project is its name and progress, then a lane the full width of the card, then what the bar is.
+   From 44.5rem the name moves beside the lane and the label into the bar (155px name + the 555px lane that fits the longest label). */
+#timeline { display: flex; flex-direction: column; }
+#timeline .card-head { flex-wrap: wrap; }
+.tl-nav { display: flex; align-items: center; gap: 4px; margin-inline-start: auto; }
+.tl-nav b { min-width: 104px; text-align: center; font-weight: 600; }
+.tl-wrap { flex: 1; display: flex; flex-direction: column; margin-top: 4px; padding-top: 28px; }
+.tl { flex: 1; display: grid; grid-template-rows: 30px; grid-auto-rows: minmax(max-content, 1fr); }
+.tl-head > div { height: 30px; display: flex; align-items: center; color: var(--muted); font-size: 12px; background: var(--well); }
+.tl-head > div:first-child { display: none; }
+/* The months sit side by side on one strip, and going back or forth runs the strip. --m is the month on screen. */
+.lane, .tl-head .lane-head { display: grid; grid-template-columns: minmax(0, 1fr); overflow-x: clip; }
+.strip { display: grid; grid-template-columns: minmax(0, 1fr); height: 100%; transform: translateX(calc(var(--m) * -100%)); transition: transform var(--run, 640ms) var(--kx-easing-emphasized); }
+.strip > :is(.page, .weeks) { grid-area: 1 / 1; position: relative; left: calc(var(--i) * 100%); }
+.tl-head .lane-head { border-radius: 8px; }
+.weeks { display: grid; align-items: center; }
+.tl-head .today-pill { position: absolute; top: -26px; transform: translateX(-50%); background: var(--ink); color: var(--on-ink); font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
+.weeks span { padding-inline: 4px; border-inline-start: 1px solid var(--line); white-space: nowrap; }
+.weeks span:first-of-type { border-inline-start: 0; }
+.weeks i { display: none; font-style: normal; }
+.tl-row { display: grid; align-content: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.tl-row:last-child { padding-bottom: 0; border-bottom: 0; }
+.proj { position: relative; display: flex; align-items: center; gap: 10px; }
+.proj .pic { flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--well); display: grid; place-items: center; }
+.proj > div { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.proj-open { padding: 0; border: 0; background: none; text-align: start; font-weight: 600; cursor: pointer; }
+.proj-open::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-ctl); }
+.proj-open:focus-visible { outline: 0; }
+.proj-open:focus-visible::after { outline: 2px solid var(--ink); outline-offset: -2px; }
+@media (hover: hover) { .proj-open:hover { text-decoration: underline; text-underline-offset: 3px; } }
+.proj small { color: var(--muted); font-size: 11px; }
+.prog { grid-area: 1 / 2 / span 2; display: flex; align-items: center; gap: 6px; }
+.prog .kx-progress { width: 64px; }
+.lane { margin-top: 2px; }
+.page { padding: calc(42px + (var(--lanes) - 1) * 32px) 0 0; background: linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / calc(100% / var(--n) * 7) calc(38px + (var(--lanes) - 1) * 32px) repeat-x; }
+.seg-bar { position: absolute; z-index: 1; top: calc(6px + var(--sub) * 32px); height: 28px; padding: 0; border-radius: 9px; background: var(--well); border: 1px solid var(--line-strong); font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; transition: left 140ms var(--kx-easing-standard), width 140ms var(--kx-easing-standard), border-color var(--kx-duration-fast), box-shadow var(--kx-duration-fast), clip-path 420ms var(--kx-easing-emphasized) var(--in); clip-path: inset(-20px); }
+/* A month arrives empty and its work draws in from its start date, row by row, then its people and dates. What was on screen rides out with the strip. */
+.tl-row { --in: calc(var(--run, 640ms) * .35 + var(--row) * 40ms); }
+.seg-bar[data-away] { clip-path: inset(-20px 100% -20px 0); transition: clip-path 0s var(--run, 640ms); }
+.seg-bar .kx-avatar { transition: scale 280ms var(--kx-easing-emphasized) calc(var(--in) + 160ms); }
+.seg-bar[data-away] .kx-avatar { scale: 0; transition: scale 0s var(--run, 640ms); }
+.seg-bar:focus-visible { outline-offset: -2px; }
+/* Work that crosses into another month is one bar with one set of avatars: they travel along it to stay in view, in step with the strip. */
+.seg-bar[data-away] .seg-in { opacity: 0; transition: opacity 0s var(--run, 640ms); }
+.seg-in { display: flex; align-items: center; gap: 6px; width: 100%; height: 100%; padding: 0 10px; transform: translateX(var(--shift)); transition: transform var(--run, 640ms) var(--kx-easing-emphasized), padding var(--run, 640ms) var(--kx-easing-emphasized), opacity 200ms calc(var(--in) + 160ms); }
+.seg-in > * { flex: none; transition: opacity var(--kx-duration-slow); }
+.seg-bar[data-tight] .seg-in { padding: 0 3px; }
+.seg-bar[data-tiny] .kx-avatar-group { opacity: 0; transition-delay: calc(var(--run, 640ms) * .6); } /* only once the bar has all but left */
+.seg-bar[data-dragging] .seg-in { transition-duration: 140ms; }
+.tl[data-still] * { transition: none !important; } /* a redraw is already in place */
+.seg-bar[data-dragging] { z-index: 4; cursor: grabbing; border-color: var(--ink); box-shadow: var(--kx-shadow-md); }
+@media (hover: hover) {
+  .seg-bar:hover { border-color: var(--muted); }
+  .seg-bar::before, .seg-bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 10px; cursor: ew-resize; }
+  .seg-bar::after { inset: 0 0 0 auto; }
+}
+.seg-label { display: none; }
+.none { color: var(--subtle); font-size: 12px; }
+.bar-dates { cursor: pointer; display: inline-block; margin-inline-end: 12px; color: var(--muted); font-size: 12px; }
+.bar-dates, .none { transition: opacity 240ms calc(var(--in) + 260ms); }
+.page[inert] :is(.bar-dates, .none) { opacity: 0; transition: opacity 0s var(--run, 640ms); }
+.page[inert] .bar-dates[data-crosses] { transition: opacity 120ms; } /* written once, in the month on screen */
+.bar-dates b { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text); font-weight: 500; }
+.bar-dates i { font-style: normal; white-space: pre; }
+.today { position: absolute; top: 0; height: calc(38px + (var(--lanes) - 1) * 32px); width: 0; border-inline-start: 1.5px dashed var(--ink); pointer-events: none; }
+@container card (width >= 44.5rem) {
+  .tl { --wide: 1; grid-template-columns: 156px minmax(0, 1fr); }
+  .tl-head, .tl-row { display: contents; }
+  .tl-head > div:first-child { display: flex; border-radius: 8px 0 0 8px; padding-inline: 10px; }
+  .tl-head .lane-head { border-radius: 0 8px 8px 0; }
+  .weeks span { padding-inline: 8px; }
+  .weeks span:first-of-type { border-inline-start: 1px solid var(--line); }
+  .weeks span:last-of-type { padding-inline: 4px; }
+  .weeks i { display: inline; }
+  .tl-row > div { min-height: max(68px, var(--lanes) * 34px + 8px); border-bottom: 1px solid var(--line); }
+  .tl-row:last-child > div { border-bottom: 0; }
+  .proj { padding-inline: 4px 0; }
+  .proj > div { display: block; }
+  .proj small { display: block; }
+  .prog small { display: inline; }
+  .prog { margin-top: 4px; }
+  .lane { margin: 0; }
+  .page { padding: 0; background-size: calc(100% / var(--n) * 7) 100%; }
+  .seg-bar { top: calc(50% - 15px + (var(--sub) - (var(--lanes) - 1) / 2) * 34px); height: 30px; }
+  .seg-label { display: inline; }
+  .seg-bar[data-short] .seg-label { opacity: 0; }
+  .none { position: absolute; top: calc(50% - 9px); left: 10px; }
+  .bar-dates { z-index: 3; margin: 0; position: absolute; top: calc(50% - 15px + (var(--sub) - (var(--lanes) - 1) / 2) * 34px); height: 30px; padding: 0 4px; background: var(--card); display: flex; align-items: center; white-space: nowrap; }
+  .bar-dates:not([data-named]) :is(b, i), .bar-dates[data-lean] :is(i, span) { display: none; }
+  .bar-dates { white-space: pre; }
+  .today { height: auto; bottom: 0; }
+}
+.tl-row[hidden] { display: none; }
+
+/* Lists */
+.list { list-style: none; margin: 10px 0 0; padding: 0; }
+.list li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.list li:last-child { border-bottom: 0; }
+.list .when { color: var(--muted); font-size: 11px; line-height: 1.25; white-space: nowrap; }
+.list .when b { display: block; color: var(--text); font-size: 12px; font-weight: 600; }
+.list p { margin: 0; font-weight: 500; }
+.list small { color: var(--muted); font-size: 11px; }
+.list .kx-check { align-items: center; }
+.list p, .list small { overflow-wrap: anywhere; }
+.list .kx-check-label { display: grid; }
+.list li.done .kx-check-label p { text-decoration: line-through; color: var(--muted); }
+.feed li { grid-template-columns: auto minmax(0, 1fr) auto; }
+.feed p { font-weight: 400; }
+.feed p b { font-weight: 600; }
+
+/* Notifications */
+.notes { --kx-popover-width: 340px; --kx-popover-padding: 8px; max-height: min(70dvh, 460px); overflow-y: auto; }
+.notes-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; padding-inline: 8px 0; }
+.notes ul { list-style: none; margin: 0; padding: 0; }
+.notes li button { display: grid; grid-template-columns: auto minmax(0, 1fr) 8px; gap: 10px; align-items: center; width: 100%; min-height: 44px; padding: 8px; border: 0; border-radius: var(--r-ctl); background: none; text-align: start; cursor: pointer; }
+.notes li button:hover { background: var(--kx-color-bg-muted); }
+.notes li button:focus-visible { outline-offset: -2px; }
+.notes small { display: block; color: var(--muted); font-size: 11px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+.dot[hidden] { display: block; visibility: hidden; }
+
+/* What a link or a notification led to lights up once. A colour change, so it stays under reduced motion. */
+@keyframes pulse { 0%, 60% { box-shadow: 0 0 0 2px var(--ink); } 100% { box-shadow: 0 0 0 2px transparent; } }
+.pulse { animation: pulse 1.2s; border-radius: var(--r-ctl); }
+.card.pulse { border-radius: var(--r-card); }
+@media (prefers-reduced-motion: no-preference) { html, .scroll { scroll-behavior: smooth; } }
+@media (prefers-reduced-motion: reduce) { .side, .side *, .seg-bar, .strip, .seg-in, .seg-in > *, .seg-bar .kx-avatar, .bar-dates, .none, .stat .ticks i { transition: none; } }
+
+/* Project panel (Kinetic Sheet) */
+.kx-sheet-body { display: grid; gap: 18px; align-content: start; padding: 3px; margin: -3px; } /* room for the focus ring */
+.kx-sheet-body h3 { margin: 0 0 8px; color: var(--text); font-size: 13px; font-weight: 600; }
+.kx-sheet-body ul { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.kx-sheet-body li { display: flex; align-items: center; gap: 10px; padding: 7px 0; color: var(--text); }
+.kx-sheet-body li small { margin-inline-start: auto; color: var(--muted); }
+.kx-sheet-header p { margin: 2px 0 0; color: var(--muted); }
+.kx-sheet-panel { padding-bottom: max(var(--kx-sheet-paddingY), var(--safe-b)); padding-right: max(var(--kx-sheet-paddingX), env(safe-area-inset-right)); }
+.kx-sheet[data-side="bottom"] .kx-sheet-panel { padding-left: max(var(--kx-sheet-paddingX), env(safe-area-inset-left)); }
+.kx-sheet[data-side="bottom"] { bottom: var(--kb, 0px); max-height: min(var(--kx-sheet-maxHeight-bottom), 100dvh - var(--kb, 0px) - 16px); }
+
+/* Dialog layout (Kinetic Dialog, Field, Input and Select do the styling). Two fields side by side need 168px each. */
+.kx-dialog .row, .kx-sheet .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10.5rem, 100%), 1fr)); gap: 12px; }
+.kx-dialog-panel { box-sizing: border-box; max-height: calc(100vh - var(--kb, 0px) - 32px); max-height: calc(100dvh - var(--kb, 0px) - 32px); overflow-y: auto; }
+@media (width < 30em) { /* a sheet at the bottom edge, above the keyboard */
+  .kx-dialog { max-width: none; margin: auto 0 var(--kb, 0px); }
+  .kx-dialog[data-size="sm"] { max-width: none; }
+  .kx-dialog-panel { border-radius: var(--kx-dialog-radius) var(--kx-dialog-radius) 0 0; padding: var(--kx-dialog-paddingY) max(var(--kx-dialog-paddingX), env(safe-area-inset-right)) max(16px, var(--safe-b)) max(var(--kx-dialog-paddingX), env(safe-area-inset-left)); }
+  .kx-dialog-footer > *, .kx-sheet-footer > * { flex: 1; }
+}
+
+/* Touch: 44px targets, by pointer and not by width (the same query Kinetic's own controls use). */
+@media (pointer: coarse) {
+  .proj { min-height: 44px; }
+  :root { --h: 44px; --kx-button-height-md: 44px; --kx-input-height-md: 44px; --kx-select-height-md: 44px; }
+  .brand { min-width: 44px; height: 44px; }
+  .search input { font-size: 16px; } /* under 16px, iOS zooms the page into the field */
+  .list .kx-check { min-height: 44px; }
+  .kx-menu-item { min-height: 44px; }
+  .kx-btn[data-size="sm"], .kx-toast-action, .kx-toast-close, .kx-sheet-close { position: relative; }
+  .kx-btn[data-size="sm"]::after { content: ""; position: absolute; inset: -7px 0; }
+  .kx-btn[data-size="sm"][data-icon]::after, .kx-sheet-close::after { content: ""; position: absolute; inset: -7px; }
+  .kx-toast-action::after, .kx-toast-close::after { content: ""; position: absolute; inset: -10px -5px; }
+}
+@media (hover: none) { .who-name { position: static; width: auto; height: auto; clip-path: none; } }
+@media (forced-colors: active) { .seg-bar, .card { border: 1px solid CanvasText; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side" aria-label="Workspace navigation">
+    <a class="brand" href="#top"><span class="brand-mark"><svg class="i" data-lucide="list-checks" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg></span><span class="brand-text">Tasklane</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="#top" aria-current="page" aria-label="Overview"><svg class="i" data-lucide="house" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Overview</span></a>
+      <a href="#upcoming" aria-label="My tasks"><svg class="i" data-lucide="square-check-big" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 10.656V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.344"/><path d="m9 11 3 3L22 4"/></svg><span>My tasks</span></a>
+      <a href="#timeline" aria-label="Projects"><svg class="i" data-lucide="folder" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span>Projects</span></a>
+      <a href="#status" aria-label="Status"><svg class="i" data-lucide="chart-column" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><span>Status</span></a>
+      <a href="#recent" aria-label="Activity"><svg class="i" data-lucide="message-square" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></svg><span>Activity</span></a>
+    </nav>
+    <div class="me"><div class="kx-menu account" data-kx-menu><button class="kx-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="acc-side" aria-label="Account, Mai Nguyen"><span class="kx-avatar" data-me="initial" aria-hidden="true">M</span><span class="me-text"><span class="line"><b data-me="name">Mai Nguyen</b></span><span class="role line" data-me="role">Product designer</span></span></button>
+            <ul class="kx-menu-list" id="acc-side" role="menu" aria-label="Account" hidden>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitem">Edit profile</button></li>
+              <li class="kx-menu-separator" role="separator"></li>
+              <li class="group" role="none">Theme</li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-choice="system">Match system</button></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="light">Light</button></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="dark">Dark</button></li>
+            </ul></div></div>
+  </aside>
+
+  <main class="main">
+    <div class="scroll">
+      <p class="sr" role="status" id="search-status"></p>
+      <header class="topbar" id="top">
+        <nav class="kx-breadcrumb" aria-label="Breadcrumb"><ol><li><a href="#top">Tasklane</a></li><li><span aria-current="page">Overview</span></li></ol></nav>
+        <div class="top-end">
+          <label class="search"><svg class="i" data-lucide="search" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><span class="sr">Search tasks and projects</span><input id="q" type="search" placeholder="Tasks or projects" autocomplete="off" /><span class="keycap" aria-hidden="true">/</span></label><span class="sr" id="search-help">Filters upcoming tasks, projects and activity as you type. Press slash or Control K to jump here, Escape to clear.</span>
+          <div class="kx-popover-wrap" data-align="end"><button class="kx-btn kx-popover-trigger" data-intent="ghost" data-icon type="button" id="bell" aria-haspopup="dialog" aria-expanded="false" aria-controls="notes" aria-label="Notifications, 2 new"><svg class="i" data-lucide="bell" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><span class="ping" id="ping"></span></button>
+            <div class="kx-popover notes" id="notes" role="dialog" aria-labelledby="notes-t" hidden>
+              <div class="notes-head"><h2 class="kx-popover-title" id="notes-t">Notifications</h2><button class="kx-btn" data-intent="ghost" data-size="sm" type="button" id="read-all">Mark all read</button></div>
+              <ul id="note-list"></ul>
+            </div></div>
+          <div class="kx-menu account" data-kx-menu data-align="end"><button class="kx-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="acc-top" aria-label="Account, Mai Nguyen"><span class="kx-avatar" data-size="sm" data-me="initial" aria-hidden="true">M</span></button>
+            <ul class="kx-menu-list" id="acc-top" role="menu" aria-label="Account" hidden>
+              <li class="who" role="none"><p><b data-me="name">Mai Nguyen</b></p><p class="role" data-me="role">Product designer</p></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitem">Edit profile</button></li>
+              <li class="kx-menu-separator" role="separator"></li>
+              <li class="group" role="none">Theme</li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-choice="system">Match system</button></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="light">Light</button></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="dark">Dark</button></li>
+            </ul></div>
+        </div>
+      </header>
+
+      <div class="head">
+        <div>
+          <p class="hi" id="hi">Good morning, Mai</p>
+          <h1>Here’s your task overview</h1>
+          <p class="sub">Stay on track with your projects and team progress.</p>
+        </div>
+        <div class="head-actions">
+          <div class="kx-menu" data-kx-menu id="period-dd"><button class="kx-btn kx-menu-trigger" data-intent="secondary" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="period-menu"><svg class="i" data-lucide="calendar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg><span class="sr">Period: </span><span id="period-label">Oct 1 – 31, 2026</span><svg class="i" data-lucide="chevron-down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
+            <ul class="kx-menu-list" role="menu" aria-label="Period" hidden id="period-menu">
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-period="0">August 2026</button></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-period="1">September 2026</button></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="true" data-period="2">October 2026</button></li>
+            </ul></div>
+          <button class="kx-btn" data-intent="primary" type="button" id="new-task"><svg class="i" data-lucide="plus" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Create task</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <section class="card stat stat-card" aria-label="Total tasks"><span class="label">Total tasks</span><span class="sic" aria-hidden="true"><svg class="i" data-lucide="list-checks" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg></span><span class="value num" data-stat="total">48</span><span class="ticks" aria-hidden="true" data-ticks="total"></span><span class="foot"><span class="chg" data-chg="total"><span class="sr"></span><svg class="i" data-lucide="trending-up" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg><svg class="i" data-lucide="trending-down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 17h6v-6"/><path d="m22 17-8.5-8.5-5 5L2 7"/></svg><span></span></span>vs last month</span></section>
+        <section class="card stat stat-card" aria-label="Completed"><span class="label">Completed</span><span class="sic" aria-hidden="true"><svg class="i" data-lucide="check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg></span><span class="value num" data-stat="done">8</span><span class="ticks" aria-hidden="true" data-ticks="done"></span><span class="foot"><span class="chg" data-chg="done"><span class="sr"></span><svg class="i" data-lucide="trending-up" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg><svg class="i" data-lucide="trending-down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 17h6v-6"/><path d="m22 17-8.5-8.5-5 5L2 7"/></svg><span></span></span>vs last month</span></section>
+        <section class="card stat stat-card" aria-label="In progress"><span class="label">In progress</span><span class="sic" aria-hidden="true"><svg class="i" data-lucide="loader" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2v4"/><path d="m16.2 7.8 2.9-2.9"/><path d="M18 12h4"/><path d="m16.2 16.2 2.9 2.9"/><path d="M12 18v4"/><path d="m4.9 19.1 2.9-2.9"/><path d="M2 12h4"/><path d="m4.9 4.9 2.9 2.9"/></svg></span><span class="value num" data-stat="progress">14</span><span class="ticks" aria-hidden="true" data-ticks="progress"></span><span class="foot"><span class="chg" data-chg="progress"><span class="sr"></span><svg class="i" data-lucide="trending-up" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg><svg class="i" data-lucide="trending-down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 17h6v-6"/><path d="m22 17-8.5-8.5-5 5L2 7"/></svg><span></span></span>vs last month</span></section>
+        <section class="card stat stat-card" aria-label="Overdue"><span class="label">Overdue</span><span class="sic" aria-hidden="true"><svg class="i" data-lucide="x" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span><span class="value num" data-stat="overdue">6</span><span class="ticks" aria-hidden="true" data-ticks="overdue"></span><span class="foot"><span class="chg" data-chg="overdue"><span class="sr"></span><svg class="i" data-lucide="trending-up" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg><svg class="i" data-lucide="trending-down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 17h6v-6"/><path d="m22 17-8.5-8.5-5 5L2 7"/></svg><span></span></span>vs last month</span></section>
+
+        <section class="card c-2 act" id="activity-chart" aria-labelledby="ta-t">
+          <div class="card-head">
+            <div><h2 id="ta-t"><span class="ic" aria-hidden="true"><svg class="i" data-lucide="chart-column" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></span>Task activity</h2><p class="sub" id="act-sub"></p></div>
+            <div class="tools">
+              <span class="legend"><span><i></i>Completed</span><span><i class="created"></i>Created</span></span>
+              <div class="kx-menu" data-kx-menu data-align="end" id="range-dd">
+                <button class="kx-btn kx-menu-trigger" data-intent="secondary" data-size="sm" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="range-menu" id="range-btn"><span id="range-label">Last 30 days</span><svg class="i" data-lucide="chevron-down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
+                <ul class="kx-menu-list" role="menu" aria-label="Activity range" hidden id="range-menu">
+                  <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-range="7">Last 7 days</button></li>
+                  <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-range="14">Last 14 days</button></li>
+                  <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="true" data-range="30">Last 30 days</button></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="chart" id="chart" tabindex="0" role="group" aria-roledescription="chart" aria-label="Task activity, last 30 days. Use the arrow keys to read each day, Home and End to jump."><div class="tip" id="tip" hidden></div></div>
+          <p class="sr" aria-live="polite" id="chart-live"></p>
+        </section>
+
+        <section class="card c-1" id="status" aria-labelledby="st-t">
+          <h2 id="st-t"><span class="ic" aria-hidden="true"><svg class="i" data-lucide="circle-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></svg></span>Tasks by status</h2>
+          <p class="sub">Overview of all tasks across projects.</p>
+          <div class="status" id="status-body"></div>
+        </section>
+
+        <section class="card c-3" id="timeline" aria-labelledby="tl-t">
+          <div class="card-head">
+            <div><h2 id="tl-t"><span class="ic" aria-hidden="true"><svg class="i" data-lucide="clock" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span>Project timeline</h2><p class="sub">Track tasks and milestones across projects.</p></div>
+            <div class="tl-nav"><button class="kx-btn" data-intent="ghost" data-size="sm" type="button" id="tl-today" hidden>Today</button><button class="kx-btn" data-intent="ghost" data-size="sm" data-icon type="button" id="tl-prev" aria-label="Previous month"><svg class="i" data-lucide="chevron-left" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg></button><b id="tl-month"></b><button class="kx-btn" data-intent="ghost" data-size="sm" data-icon type="button" id="tl-next" aria-label="Next month"><svg class="i" data-lucide="chevron-right" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></button></div>
+          </div>
+          <div class="tl-wrap">
+            <div class="tl" id="tl"></div>
+            <p class="empty" id="tl-empty" hidden>No projects match your search.</p>
+          </div>
+          <p class="sr" aria-live="polite" id="tl-live"></p><p class="sr" id="tl-help">Drag to move, or drag an end to change its length. With the keyboard, Left and Right move it a day, Shift with Left or Right changes the end, Enter opens it.</p>
+        </section>
+
+        <div class="c-1 lists">
+          <section class="card" id="upcoming" aria-labelledby="up-t">
+            <div class="card-head"><h2 id="up-t"><span class="ic" aria-hidden="true"><svg class="i" data-lucide="calendar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg></span>Upcoming tasks</h2><button class="kx-btn" data-intent="secondary" data-size="sm" type="button" data-more="up-list" aria-controls="up-list" aria-expanded="false">View all</button></div>
+            <ul class="list" id="up-list"></ul><p class="empty" id="up-empty" hidden>No upcoming tasks match your search.</p>
+          </section>
+          <section class="card" id="recent" aria-labelledby="rc-t">
+            <div class="card-head"><h2 id="rc-t"><span class="ic" aria-hidden="true"><svg class="i" data-lucide="message-square" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></svg></span>Recent activity</h2><button class="kx-btn" data-intent="secondary" data-size="sm" type="button" data-more="feed" aria-controls="feed" aria-expanded="false">View all</button></div>
+            <ul class="list feed" id="feed"></ul><p class="empty" id="feed-empty" hidden>No activity matches your search.</p>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<dialog id="proj" class="kx-sheet" data-side="right" aria-labelledby="proj-t">
+  <form method="dialog" class="kx-sheet-panel" id="proj-form" novalidate>
+    <header class="kx-sheet-header"><div><h2 class="kx-sheet-title" id="proj-t"></h2><p id="proj-sub"></p></div><button class="kx-sheet-close" type="button" aria-label="Close"><svg data-lucide="x" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></header>
+    <div class="kx-sheet-body">
+      <div class="kx-field"><label class="kx-field-label" for="p-label">Scheduled work</label><input class="kx-input" name="label" id="p-label" maxlength="60" /></div>
+      <div class="row">
+        <div class="kx-field"><label class="kx-field-label" for="p-start">Start date</label><input class="kx-input" name="start" id="p-start" type="date" min="2026-08-01" max="2026-12-31" /></div>
+        <div class="kx-field"><label class="kx-field-label" for="p-due">Due date</label><input class="kx-input" name="due" id="p-due" type="date" min="2026-08-01" max="2026-12-31" aria-describedby="p-err" /></div>
+      </div>
+      <span class="kx-field-error" id="p-err" hidden>The due date must be on or after the start date.</span>
+      <div class="kx-slider" data-kx-slider data-unit="%"><div class="kx-slider-head"><label class="kx-slider-label" for="p-pct">Project progress</label><output class="kx-slider-value" for="p-pct"></output></div><div class="kx-slider-control"><input class="kx-slider-input" name="pct" id="p-pct" type="range" min="0" max="100" value="0" /></div></div>
+      <section><h3>Team</h3><ul id="proj-team"></ul></section>
+      <section><h3>Upcoming tasks</h3><ul id="proj-next"></ul></section>
+    </div>
+    <footer class="kx-sheet-footer"><button class="kx-btn" data-intent="ghost" type="button" id="proj-cancel">Cancel</button><button class="kx-btn" data-intent="primary" type="submit" value="save">Save</button></footer>
+  </form>
+</dialog>
+
+<dialog id="prof" class="kx-dialog" data-size="sm" aria-labelledby="prof-t" data-close-on-overlay="false">
+  <form method="dialog" class="kx-dialog-panel" id="prof-form" novalidate>
+    <h2 id="prof-t" class="kx-dialog-title">Edit profile</h2>
+    <div class="kx-fieldset">
+      <div class="kx-field"><label class="kx-field-label" for="pr-name">Name</label><input class="kx-input" name="pname" id="pr-name" required maxlength="40" autocomplete="off" aria-describedby="pr-err" /><span class="kx-field-error" id="pr-err" hidden>Enter your name.</span></div>
+      <div class="kx-field"><label class="kx-field-label" for="pr-role">Role</label><input class="kx-input" name="role" id="pr-role" maxlength="40" autocomplete="off" /></div>
+    </div>
+    <footer class="kx-dialog-footer"><button class="kx-btn" data-intent="ghost" type="button" id="prof-cancel">Cancel</button><button class="kx-btn" data-intent="primary" type="submit" value="save">Save</button></footer>
+  </form>
+</dialog>
+
+<dialog id="dlg" class="kx-dialog" data-size="sm" aria-labelledby="dlg-t" data-close-on-overlay="false">
+  <form method="dialog" class="kx-dialog-panel" id="task-form" novalidate>
+    <h2 id="dlg-t" class="kx-dialog-title">Create task</h2>
+    <div class="kx-fieldset">
+      <div class="kx-field">
+        <label class="kx-field-label" for="f-title">Title</label>
+        <input class="kx-input" name="title" id="f-title" required maxlength="80" placeholder="e.g. Review onboarding copy" aria-describedby="f-err" />
+        <span class="kx-field-error" id="f-err" hidden>Give the task a title.</span>
+      </div>
+      <div class="row">
+        <div class="kx-field"><label class="kx-field-label" for="f-project">Project</label><select class="kx-select" name="project" id="f-project"></select></div>
+        <div class="kx-field"><label class="kx-field-label" for="f-due">Due date</label><input class="kx-input" name="due" id="f-due" type="date" value="2026-10-17" min="2026-10-15" max="2026-12-31" /></div>
+      </div>
+    </div>
+    <footer class="kx-dialog-footer"><button class="kx-btn" data-intent="ghost" type="button" id="cancel">Cancel</button><button class="kx-btn" data-intent="primary" type="submit" value="create">Create task</button></footer>
+  </form>
+</dialog>
+
+<script type="module" src="./components/dialog/dialog.js"></script>
+<script type="module" src="./components/dropdown-menu/dropdown-menu.js"></script>
+<script type="module" src="./components/popover/popover.js"></script>
+<script type="module" src="./components/sheet/sheet.js"></script>
+<script type="module" src="./components/slider/slider.js"></script>
+<script type="module">
+import { showToast } from "./components/toast/toast.js";
+import { closePopover } from "./components/popover/popover.js";
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const FOLDER = `<svg class="i" data-lucide="folder" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>`;
+const people = { MN: ["Mai Nguyen", "Product designer"], TA: ["Tuan Anh"], LH: ["Linh Ha"], QP: ["Quang Pham"], DV: ["Dao Vu"] };
+const esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const av = id => `<span class="kx-avatar" data-size="sm" title="${esc(people[id][0])}">${esc(people[id][0][0])}</span>`;  // one-letter initial; the full name stays in title and the surrounding text
+const avGroup = ids => `<span class="kx-avatar-group" aria-hidden="true">${ids.map(av).join("")}</span>`;
+
+/* Dates are whole days since 1970 in UTC, so moving a bar is plain arithmetic. */
+const day = iso => Date.parse(iso) / 864e5, iso = n => new Date(n * 864e5).toISOString().slice(0, 10);
+const fmt = (n, o = { month: "short", day: "numeric" }) => new Date(n * 864e5).toLocaleDateString("en-US", { ...o, timeZone: "UTC" });
+const TODAY = day("2026-10-15"), FIRST = day("2026-08-01"), LAST = day("2026-12-31");
+const MONTHS = [7, 8, 9, 10, 11].map(m => { const start = Date.UTC(2026, m, 1) / 864e5, end = Date.UTC(2026, m + 1, 0) / 864e5; return { start, end, len: end - start + 1, name: fmt(start, { month: "long", year: "numeric" }) }; });
+const THIS_MONTH = 2, monthOf = n => MONTHS.findIndex(m => n <= m.end);
+const span = (a, b) => a === b ? fmt(a) : `${fmt(a)} – ${monthOf(a) === monthOf(b) ? new Date(b * 864e5).getUTCDate() : fmt(b)}`;
+
+/* Motion. Numbers and charts run from what is on screen to the new values; keyed parts glide to their new place.
+   Reduced motion (and a hidden tab, where frames stop) goes straight to the end. */
+const still = () => document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches;
+const running = {}, mix = (a, b, t) => a + (b - a) * t;
+function tween(name, draw, ms = 480) {
+  cancelAnimationFrame(running[name]);
+  if (still()) { draw(1); return; }
+  const t0 = performance.now();
+  const frame = now => { const t = Math.min(1, Math.max(0, now - t0) / ms); draw(1 - (1 - t) ** 4); if (t < 1) running[name] = requestAnimationFrame(frame); };
+  draw(0); running[name] = requestAnimationFrame(frame);
+}
+function glide(change) {
+  if (still()) { change(); return; }
+  const at = () => new Map($$("[data-key]").filter(n => n.getClientRects().length).map(n => [n.dataset.key, n]));
+  const before = new Map([...at()].map(([k, n]) => [k, n.getBoundingClientRect()]));
+  change();
+  let fresh = 0;
+  for (const [k, n] of at()) {
+    const was = before.get(k), now = n.getBoundingClientRect();
+    if (!was) n.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 30 * fresh++, easing: "cubic-bezier(.2,0,0,1)", fill: "backwards" });
+    else if (Math.abs(was.x - now.x) > 1 || Math.abs(was.y - now.y) > 1) n.animate([{ transform: `translate(${was.x - now.x}px, ${was.y - now.y}px)` }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.65,0,.25,1)" });
+  }
+}
+function pulse(n) { n.classList.remove("pulse"); void n.offsetWidth; n.classList.add("pulse"); n.addEventListener("animationend", () => n.classList.remove("pulse"), { once: true }); }
+
+/* Task numbers for each period. "vs last month" is worked out from the period before. */
+const JULY = { total: 38, done: 4, progress: 11, overdue: 10 };
+const STATS = [
+  { total: 40, done: 5, progress: 12, overdue: 9, todo: 17, review: 6 },
+  { total: 43, done: 6, progress: 13, overdue: 8, todo: 17, review: 7 },
+  { total: 48, done: 8, progress: 14, overdue: 6, todo: 18, review: 8 }
+];
+const stats = STATS[THIS_MONTH];   // what completing or creating a task changes
+let period = THIS_MONTH;
+const STATUS = [["To do", "todo", "var(--kx-color-border-strong)"], ["In progress", "progress", "var(--kx-color-fg-disabled)"], ["In review", "review", "var(--kx-color-fg-muted)"], ["Completed", "done", "var(--kx-color-data-primary)"]];
+for (const t of $$("[data-ticks]")) t.innerHTML = "<i></i>".repeat(24);
+const ring = document.createElementNS("http://www.w3.org/2000/svg", "svg"); ring.setAttribute("viewBox", "0 0 120 120"); ring.setAttribute("role", "img");
+ring.innerHTML = `<circle cx="60" cy="60" r="44" fill="none" style="stroke:var(--well)" stroke-width="14"/>${STATUS.map(([, , c]) => `<circle class="arc" cx="60" cy="60" r="44" fill="none" style="stroke:${c}" stroke-width="14" pathLength="100" transform="rotate(-90 60 60)"/>`).join("")}<text x="60" y="62" text-anchor="middle" font-size="24" font-weight="600" style="fill:var(--text)"></text><text x="60" y="78" text-anchor="middle" font-size="10" style="fill:var(--muted)">Tasks</text>`;
+$("#status-body").innerHTML = `<ul>${STATUS.map(([n, , c]) => `<li><span><i style="background:${c}"></i>${n}</span><b class="num"></b><span class="num"></span></li>`).join("")}</ul>`; $("#status-body").prepend(ring);
+let shown = { total: 0, done: 0, progress: 0, overdue: 0, todo: 0, review: 0 };
+function renderStats() {
+  const from = shown, to = { ...STATS[period] }, prev = STATS[period - 1] || JULY;
+  for (const k of ["total", "done", "progress", "overdue"]) {
+    const pct = Math.round((to[k] / prev[k] - 1) * 100), chg = $(`[data-chg="${k}"]`);
+    chg.dataset.good = String(k === "overdue" ? pct <= 0 : pct >= 0);
+    chg.lastChild.textContent = `${Math.abs(pct)}%`;
+    chg.querySelector(".sr").textContent = pct < 0 ? "Down " : "Up ";
+    for (const s of chg.querySelectorAll("svg")) s.toggleAttribute("hidden", (s.dataset.lucide === "trending-down") !== pct < 0);
+  }
+  const arcs = $$("#status-body .arc"), rows = $$("#status-body li"), all = STATUS.reduce((s, [, k]) => s + to[k], 0);
+  $("#status-body svg").setAttribute("aria-label", `${all} tasks: ${STATUS.map(([n, k]) => `${n} ${to[k]}`).join(", ")}`);
+  tween("stats", t => {
+    shown = Object.fromEntries(Object.keys(to).map(k => [k, mix(from[k], to[k], t)]));
+    for (const k of ["total", "done", "progress", "overdue"]) {
+      $(`[data-stat="${k}"]`).textContent = Math.round(shown[k]);
+      const on = Math.round((k === "total" ? shown.total / to.total : shown[k] / to.total) * 24);
+      [...$(`[data-ticks="${k}"]`).children].forEach((n, i) => n.toggleAttribute("data-on", i < on));
+    }
+    const sum = STATUS.reduce((s, [, k]) => s + shown[k], 0); let off = 0;
+    STATUS.forEach(([, k], i) => {
+      const p = shown[k] / all * 100; // against the final total, so the ring sweeps in the first time
+      arcs[i].setAttribute("stroke-dasharray", `${Math.max(0, p - .8)} ${100 - p + .8}`); arcs[i].setAttribute("stroke-dashoffset", -off); off += p;
+      rows[i].children[1].textContent = Math.round(shown[k]); rows[i].children[2].textContent = `${Math.round(shown[k] / (sum || 1) * 100)}%`;
+    });
+    $("#status-body text").textContent = Math.round(sum);
+  });
+}
+
+/* Activity: 30 days up to today, or up to the end of an earlier month. A shorter range zooms into the newest days. */
+let seed = 42; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const series = MONTHS.slice(0, 3).map((m, p) => { const end = p === THIS_MONTH ? TODAY : m.end; return Array.from({ length: 30 }, (_, i) => ({ n: end - 29 + i, today: end - 29 + i === TODAY })); });
+for (const p of [2, 1, 0]) for (const d of series[p]) Object.assign(d, { done: Math.round(10 + rnd() * 18), created: Math.round(8 + rnd() * 16) });
+Object.assign(series[THIS_MONTH][29], { done: 28, created: 18 });
+let range = 30, idx = -1, view = { a: 0, done: Array(30).fill(0), created: Array(30).fill(0), t: 1 };
+const chart = $("#chart");
+function drawChart() {
+  const data = series[period], { a, t } = view, n = 30 - a, W = Math.max(200, chart.clientWidth), H = Math.max(W < 520 ? 170 : 210, chart.clientHeight), L = 30, R = 4, T = 8, B = 22;
+  const y = v => T + (H - T - B) * (1 - v / 40), step = (W - L - R) / n, x = i => L + step * (i - a + .5), bw = Math.max(4, Math.min(22, step * .6)), from = Math.max(0, Math.floor(a - .8) + 1); // first bar that still shows
+  let svg = `<clipPath id="plot"><rect x="${L}" y="0" width="${W - L}" height="${H}"/></clipPath>`;
+  for (const g of [0, 10, 20, 30, 40]) svg += `<line x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}" style="stroke:var(--line)"/><text class="axis" x="${L - 6}" y="${y(g) + 4}" text-anchor="end">${g}</text>`;
+  const labelGap = Math.ceil(54 / step); // keep x labels ≥ 54px apart, always ending on the last day
+  svg += `<g clip-path="url(#plot)">`;
+  for (let i = from; i < 30; i++) {
+    const v = data[i], h = H - B - y(view.done[i]);
+    svg += `<rect class="bar" x="${x(i) - bw / 2}" y="${H - B - h}" width="${bw}" height="${h}" rx="${Math.min(4, bw / 2)}" style="fill:${v.today ? "var(--kx-color-data-primary)" : i === idx ? "var(--bar-hot)" : "var(--bar)"}"/>`;
+    if ((29 - i) % labelGap === 0 && (i === 29 || x(i) - 20 > L)) svg += `<text class="axis" x="${x(i)}" y="${H - 6}" opacity="${i === 29 && period === THIS_MONTH ? 1 : t}" text-anchor="${i === 29 ? "end" : "middle"}" dx="${i === 29 ? bw / 2 : 0}"${v.today ? ' font-weight="700" style="fill:var(--text)"' : ""}>${v.today ? "Today" : fmt(v.n)}</text>`;
+  }
+  svg += `<polyline points="${view.created.map((v, i) => `${x(i)},${y(v)}`).join(" ")}" fill="none" style="stroke:var(--bar-hot)" stroke-width="1.5" stroke-linejoin="round"/></g>`;
+  svg += `<circle cx="${x(29)}" cy="${y(view.created[29])}" r="4" style="fill:var(--card);stroke:var(--kx-color-data-primary)" stroke-width="2"/>`;
+  if (idx >= 0) svg += `<line x1="${x(idx)}" x2="${x(idx)}" y1="${T}" y2="${H - B}" style="stroke:var(--text)" stroke-dasharray="2 3" opacity=".35"/>`;
+  // Built like the library's charts (chart-frame): an SVG element, not a markup string.
+  const root = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  root.setAttribute("viewBox", `0 0 ${W} ${H}`); root.setAttribute("aria-hidden", "true"); root.innerHTML = svg;
+  const tip = $("#tip"); chart.replaceChildren(root, tip);
+  const v = data[idx];
+  if (v) { tip.innerHTML = `<b>${fmt(v.n)}, 2026${v.today ? " · Today" : ""}</b><div><span>Completed</span><span>${v.done}</span></div><div><span>Created</span><span>${v.created}</span></div>`; tip.style.left = Math.min(W - 72, Math.max(72, x(idx))) + "px"; tip.style.top = y(Math.max(v.done, v.created)) + "px"; tip.hidden = false; $("#chart-live").textContent = `${fmt(v.n, { month: "long", day: "numeric" })}: ${v.done} completed, ${v.created} created`; }
+  else tip.hidden = true;
+  chart._g = { L, R, W };
+}
+function renderChart() {
+  const from = view, data = series[period], a = 30 - range;
+  $("#act-sub").textContent = `Completed and newly created tasks, ${span(data[a].n, data[29].n)}.`;
+  chart.setAttribute("aria-label", `Task activity, ${span(data[a].n, data[29].n)}. Use the arrow keys to read each day, Home and End to jump.`);
+  tween("chart", t => { view = { a: mix(from.a, a, t), done: data.map((d, i) => mix(from.done[i], d.done, t)), created: data.map((d, i) => mix(from.created[i], d.created, t)), t }; drawChart(); }, 560);
+}
+let lastPt = "";
+/* A tap reads the bar under the finger, a sideways drag moves along the bars, and the reading stays after the finger lifts. */
+for (const type of ["pointerdown", "pointermove"]) chart.addEventListener(type, e => { const pt = e.screenX + "," + e.screenY; if (pt === lastPt) return; lastPt = pt; /* ignore synthetic moves when content scrolls under a still pointer */ const g = chart._g, rc = chart.getBoundingClientRect(), a = 30 - range; const i = Math.max(a, Math.min(29, a + Math.floor(((e.clientX - rc.left) / rc.width * g.W - g.L) / (g.W - g.L - g.R) * range))); if (i !== idx) { idx = i; drawChart(); } });
+chart.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && document.activeElement !== chart) { idx = -1; drawChart(); } });
+chart.addEventListener("focus", () => { if (idx < 0) { idx = 29; drawChart(); } });
+chart.addEventListener("blur", () => { idx = -1; drawChart(); });
+chart.addEventListener("keydown", e => { const k = { ArrowLeft: -1, ArrowRight: 1, Home: -999, End: 999 }[e.key]; if (k === undefined) return; e.preventDefault(); idx = Math.max(30 - range, Math.min(29, idx + k)); drawChart(); });
+let lastSize = ""; new ResizeObserver(() => { const k = chart.clientWidth + "x" + chart.clientHeight; if (k !== lastSize) { lastSize = k; drawChart(); } }).observe(chart);
+$("#range-dd").addEventListener("kx-menu-select", e => { range = +e.detail.item.dataset.range; $("#range-label").textContent = e.detail.item.textContent.trim(); idx = -1; renderChart(); });
+
+/* Period: the whole overview (numbers, activity, status and timeline) moves to the chosen month. */
+$("#period-dd").addEventListener("kx-menu-select", e => {
+  period = +e.detail.item.dataset.period; const m = MONTHS[period];
+  $("#period-label").textContent = `${span(m.start, m.end)}, 2026`; idx = -1;
+  renderStats(); renderChart(); showMonth(period);
+});
+
+/* Timeline. Bars move by dragging, by arrow keys, or through the project panel. */
+const bars = (...list) => list.map(([from, to, label, who]) => ({ from: day(`2026-${from}`), to: day(`2026-${to}`), label, who }));
+const PROJECTS = [
+  { name: "Website redesign", tasks: 12, pct: 68, bars: bars(["08-10", "08-28", "Site audit", ["MN"]], ["09-07", "09-25", "Wireframes", ["MN", "TA"]], ["10-06", "10-14", "Design homepage", ["MN", "TA"]], ["11-02", "11-20", "Build pages", ["TA"]], ["12-01", "12-11", "Launch site", ["MN", "TA"]]) },
+  { name: "Mobile app", tasks: 9, pct: 45, bars: bars(["08-17", "09-04", "User research", ["LH"]], ["09-14", "09-30", "Prototype", ["LH"]], ["10-08", "10-24", "Build core features", ["LH"]], ["11-09", "11-27", "Beta testing", ["LH", "MN"]]) },
+  { name: "Branding", tasks: 6, pct: 20, bars: bars(["09-21", "10-02", "Moodboards", ["QP"]], ["10-12", "10-20", "Brand assets", ["QP"]], ["11-03", "11-13", "Guidelines", ["QP"]]) },
+  { name: "Growth", tasks: 10, pct: 60, bars: bars(["08-03", "08-21", "Channel plan", ["DV"]], ["09-08", "09-18", "Landing test", ["DV"]], ["10-16", "10-27", "Marketing campaign", ["DV", "TA"]], ["11-16", "12-04", "Holiday campaign", ["DV"]]) },
+  { name: "Customer portal", tasks: 6, pct: 35, bars: bars(["09-14", "09-29", "Scope", ["TA"]], ["10-05", "10-17", "Account pages", ["TA"]], ["11-02", "11-13", "Billing pages", ["TA", "LH"]]) },
+  { name: "Data migration", tasks: 5, pct: 10, bars: bars(["10-19", "10-29", "Map old data", ["DV"]], ["11-05", "11-25", "Move records", ["DV"]], ["12-07", "12-18", "Clean up", ["DV"]]) }
+];
+PROJECTS.forEach((p, i) => p.bars.forEach((b, j) => Object.assign(b, { id: `${i}-${j}`, project: p })));
+const barOf = id => PROJECTS.flatMap(p => p.bars).find(b => b.id === id);
+let month = THIS_MONTH;
+const tl = $("#tl");
+const live = s => tl.querySelector(`.page:not([inert]) ${s}`); // the month on screen, not its neighbours on the strip
+const at = n => { const i = monthOf(n), m = MONTHS[i]; return i + (n - m.start) / m.len; }; // a day's place on the strip, in months
+const ends = b => [at(b.from), at(b.to) + 1 / MONTHS[monthOf(b.to)].len];
+const seenIn = b => Math.max(monthOf(b.from), Math.min(monthOf(b.to), month)); // the month a bar is, was last or will first be seen in
+function place(b) {
+  const [a, z] = ends(b), off = Math.max(0, seenIn(b) - a) / (z - a); // how far along the bar its visible part starts
+  return `left:${a * 100}%;width:calc(${(z - a) * 100}% - 4px);--sub:${b.sub};--shift:calc(${off * 100}% + ${off * 6}px)`;
+}
+const crowded = new Set(); // short work with no room for its name on either side: it gets a line of its own too
+function share(list) { // work in one project that overlaps gets a line of its own; answers how many lines it takes
+  const last = [];
+  for (const b of list.filter(b => !crowded.has(b.id)).sort((x, y) => x.from - y.from)) { b.sub = last.findIndex(to => to < b.from); if (b.sub < 0) b.sub = last.length; last[b.sub] = b.to; }
+  for (const b of list) if (crowded.has(b.id)) b.sub = last.push(LAST) - 1;
+  return last.length;
+}
+const inMonth = (b, m = MONTHS[month]) => b.from <= m.end && b.to >= m.start;
+const caption = b => `<b>${esc(b.label)}</b><i> · </i><span>${span(b.from, b.to)}</span>`;
+function renderTimeline() {
+  const focus = document.activeElement?.dataset?.focus, today = `left:${(TODAY - MONTHS[THIS_MONTH].start + .5) / MONTHS[THIS_MONTH].len * 100}%`;
+  const strip = (page, over = "") => `<div class="strip">${MONTHS.map(page).join("")}${over}</div>`;
+  tl.dataset.still = "";
+  tl.innerHTML = `<div class="tl-head"><div>Project</div><div class="lane-head">${strip((m, i) => { const mon = fmt(m.start, { month: "short" }); return `<div class="weeks" style="--i:${i};grid-template-columns:repeat(4,7fr) ${m.len - 28}fr">${i === THIS_MONTH ? `<b class="today-pill" style="${today}">Today</b>` : ""}${[1, 8, 15, 22].map(d => `<span>${mon} ${d}<i> – ${d + 6}</i></span>`).join("")}<span>29${m.len > 30 ? "<i>–31</i>" : ""}</span></div>`; })}</div></div>`
+    + PROJECTS.map((p, i) => `<div class="tl-row" style="--row:${i};--lanes:1"><div class="proj" data-key="p-${i}"><span class="pic" aria-hidden="true">${FOLDER}</span><div><button class="proj-open" type="button" data-project="${i}" data-focus="p-${i}" aria-haspopup="dialog">${p.name}</button><small>${p.tasks} tasks</small><div class="prog"><div class="kx-progress"><div class="kx-progress-track" role="progressbar" aria-label="${p.name} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.pct}" style="--kx-progress-value: ${p.pct}"><div class="kx-progress-bar"></div></div></div><small>${p.pct}%</small></div></div></div>
+      <div class="lane">${strip((m, k) => { const here = p.bars.filter(b => inMonth(b, m)); return `<div class="page" style="--i:${k};--n:${m.len}">${k === THIS_MONTH ? `<span class="today" style="${today}"></span>` : ""}${here.map(b => `<span class="bar-dates" data-for="${b.id}"${monthOf(b.from) === monthOf(b.to) ? "" : " data-crosses"} style="--sub:${b.sub}">${caption(b)}</span>`).join("")}${here.length ? "" : `<span class="none">Nothing scheduled</span>`}</div>`; }, p.bars.map(b => `<button class="seg-bar" type="button" data-bar="${b.id}" data-key="b-${b.id}" data-focus="b-${b.id}" style="${place(b)}" aria-haspopup="dialog" aria-describedby="tl-help" aria-label="${esc(b.label)}, ${p.name}, ${span(b.from, b.to)}"><span class="seg-in">${avGroup(b.who)}<span class="seg-label">${esc(b.label)}</span></span></button>`).join(""))}</div></div>`).join("");
+  fitBars(); turnTo(); void tl.offsetWidth; tl.removeAttribute("data-still");
+  if (focus) tl.querySelector(`[data-focus="${focus}"]`)?.focus({ preventScroll: true });
+}
+function turnTo() { // only the month on screen can be reached; the rest wait beside it
+  $("#tl-month").textContent = MONTHS[month].name; $("#tl-prev").disabled = month === 0; $("#tl-next").disabled = month === MONTHS.length - 1; $("#tl-today").hidden = month === THIS_MONTH;
+  tl.style.setProperty("--m", month);
+  for (const strip of tl.querySelectorAll(".strip")) [...strip.querySelectorAll(".page, .weeks")].forEach((n, i) => { n.inert = i !== month; });
+  for (const el of tl.querySelectorAll(".seg-bar")) { const b = barOf(el.dataset.bar); el.inert = !inMonth(b); el.toggleAttribute("data-away", el.inert && b !== moving); el.style.cssText = place(b); dress(el); }
+  filterRows();
+}
+/* Beside the project name there is one line per lane: a label that doesn't fit the part of its bar on screen joins the dates next to it. */
+const fits = {}; // bar id → month → what fits there
+const dress = el => { const f = fits[el.dataset.bar]?.[seenIn(barOf(el.dataset.bar))]; el.toggleAttribute("data-short", !!f?.short); el.toggleAttribute("data-tight", !!f?.tight); el.toggleAttribute("data-tiny", !!f?.tiny); };
+function fitBars() {
+  if (!drag) crowded.clear();
+  do lineUp(); while (fitOnce());
+}
+function lineUp() {
+  if (drag) return; // lines settle on drop
+  for (const row of tl.querySelectorAll(".tl-row")) row.style.setProperty("--lanes", share(PROJECTS[row.style.getPropertyValue("--row")].bars));
+  for (const el of tl.querySelectorAll(".seg-bar")) el.style.cssText = place(barOf(el.dataset.bar));
+}
+function fitOnce() { // answers whether something needs a line of its own first
+  const before = crowded.size;
+  const wide = getComputedStyle(tl).getPropertyValue("--wide").trim() === "1";
+  for (const lane of tl.querySelectorAll(".lane")) {
+    const W = lane.clientWidth; if (!W) continue; // its row is filtered out
+    const bars = [...lane.querySelectorAll(".seg-bar")].map(el => ({ el, b: barOf(el.dataset.bar), faces: el.querySelector(".kx-avatar-group").offsetWidth, label: el.querySelector(".seg-label").offsetWidth }));
+    lane.querySelectorAll(".page").forEach((page, k) => {
+      const here = bars.filter(({ b }) => inMonth(b, MONTHS[k])).map(o => { const [a, z] = ends(o.b); return { ...o, a: Math.max(0, (a - k) * W), z: Math.min(W, (z - k) * W - 4) }; }), taken = here.map(o => [o.a, o.z, o.b.sub]);
+      for (const { b, a, z, faces, label } of here) {
+        const room = z - a - 21, short = wide && faces + 6 + label > room; // 21: padding and outline
+        (fits[b.id] ||= {})[k] = { short, tight: faces > room, tiny: faces > room + 14 };
+        const cap = page.querySelector(`[data-for="${b.id}"]`); if (!cap) continue; // dragged into this month just now; drawn on drop
+        cap.style.cssText = `--sub:${b.sub}`; cap.removeAttribute("data-lean"); cap.toggleAttribute("data-named", short);
+        if (!wide) continue;
+        const free = (l, r) => l >= 0 && r <= W && taken.every(([oa, oz, sub]) => sub !== b.sub || r <= oa || l >= oz);
+        const fit = () => { const w = cap.offsetWidth, x = free(z + 6, z + 6 + w) ? z + 6 : free(a - 6 - w, a - 6) ? a - 6 - w : null; if (x === null) return false; cap.style.left = `${x}px`; taken.push([x, x + w, b.sub]); return true; };
+        if (fit()) continue;
+        if (short) { // the name matters more than the dates, and a shortened name more than none
+          cap.dataset.lean = ""; if (fit()) continue;
+          const near = taken.filter(o => o[2] === b.sub), right = Math.min(W, ...near.filter(o => o[0] >= z).map(o => o[0])) - z - 6, left = a - 6 - Math.max(0, ...near.filter(o => o[1] <= a).map(o => o[1])), w = Math.floor(Math.max(left, right));
+          if (w >= 72) { cap.style.maxWidth = `${w}px`; if (fit()) continue; }
+          if (!drag) crowded.add(b.id);
+        }
+        cap.style.visibility = "hidden"; // no room; the bar and its panel still say it
+      }
+    });
+    for (const { el } of bars) dress(el);
+  }
+  return crowded.size > before;
+}
+const refit = () => { tl.dataset.still = ""; fitBars(); void tl.offsetWidth; tl.removeAttribute("data-still"); };
+let tlWidth = 0; new ResizeObserver(() => { if (tl.clientWidth !== tlWidth) { tlWidth = tl.clientWidth; refit(); } }).observe(tl);
+document.fonts.addEventListener("loadingdone", refit); // labels are measured again in the real font
+function showMonth(to) {
+  if (to === month) return;
+  tl.style.setProperty("--run", `${520 + 120 * Math.abs(to - month)}ms`); // further takes a little longer
+  month = to; turnTo(); $("#tl-live").textContent = MONTHS[to].name;
+}
+$("#tl-prev").addEventListener("click", () => showMonth(month - 1));
+$("#tl-next").addEventListener("click", () => showMonth(month + 1));
+$("#tl-today").addEventListener("click", () => { showMonth(THIS_MONTH); $("#tl-prev").focus({ preventScroll: true }); });
+let moving = null; // work on its way to another month stays drawn, so it (and focus on it) never drops out of sight
+function setBar(b, from, to) { // keeps its length at either end of the calendar, and follows it into another month
+  const len = to - from; from = Math.max(FIRST, Math.min(LAST - len, from));
+  b.from = from; b.to = from + len;
+  if (inMonth(b)) glide(renderTimeline); else { moving = b; glide(renderTimeline); showMonth(monthOf(b.from)); moving = null; tl.querySelector(`[data-bar="${b.id}"]`)?.focus({ preventScroll: true }); }
+}
+let drag = null, dragged = false;
+tl.addEventListener("pointerdown", e => {
+  dragged = false; const el = e.target.closest(".seg-bar"); if (!el || e.button) return;
+  const b = barOf(el.dataset.bar), r = el.getBoundingClientRect(), edge = e.pointerType === "touch" ? 0 : Math.min(10, r.width / 4);
+  drag = { el, b, x: e.clientX, day: el.parentElement.clientWidth / MONTHS[month].len, from: b.from, to: b.to, d: 0, mode: edge && e.clientX > r.right - edge ? "to" : edge && e.clientX < r.left + edge ? "from" : "move" };
+  el.setPointerCapture(e.pointerId);
+});
+tl.addEventListener("pointermove", e => {
+  if (!drag) return; const d = Math.round((e.clientX - drag.x) / drag.day), { el, b, from, to, mode } = drag; if (d === drag.d) return;
+  drag.d = d; dragged = true; el.toggleAttribute("data-dragging", true);
+  const m = MONTHS[month], lo = Math.max(FIRST, m.start - (to - from)), hi = Math.min(LAST, m.end + (to - from));
+  if (mode === "to") b.to = Math.min(hi, Math.max(from, to + d)); else if (mode === "from") b.from = Math.max(lo, Math.min(to, from + d)); else { const k = Math.max(lo - from, Math.min(hi - to, d)); b.from = from + k; b.to = to + k; }
+  el.style.cssText = place(b);
+  live(`[data-for="${b.id}"]`).innerHTML = caption(b); fitBars();
+});
+function drop(cancel) {
+  if (!drag) return; const { b, from, to, el } = drag; drag = null; el.removeAttribute("data-dragging");
+  if (cancel) { b.from = from; b.to = to; }
+  if (cancel || b.from === from && b.to === to) { if (dragged) renderTimeline(); return; }
+  const a = [b.from, b.to]; b.from = from; b.to = to; setBar(b, ...a);
+  toast(`“${b.label}” is now ${span(b.from, b.to)}`, () => setBar(b, from, to), b.project);
+}
+tl.addEventListener("pointerup", () => { drop(false); setTimeout(() => { dragged = false; }); /* no click follows when the bar was redrawn */ }); tl.addEventListener("pointercancel", () => drop(true));
+function nearBar(e) { // one-day work can be a few pixels wide: its name opens it too, and so does a tap within a finger's width
+  const name = e.target.closest(".bar-dates"), lane = e.target.closest(".lane"); if (name) return tl.querySelector(`[data-bar="${name.dataset.for}"]`);
+  if (!lane || !matchMedia("(pointer: coarse)").matches) return null;
+  const gap = el => { const r = el.getBoundingClientRect(); return Math.max(r.left - e.clientX, e.clientX - r.right, r.top - e.clientY, e.clientY - r.bottom); };
+  return [...lane.querySelectorAll(".seg-bar:not([inert])")].filter(el => gap(el) <= 22).sort((a, b) => gap(a) - gap(b))[0];
+}
+tl.addEventListener("click", e => {
+  if (dragged) { dragged = false; return; }
+  const p = e.target.closest(".proj-open"), el = e.target.closest(".seg-bar") || nearBar(e);
+  if (el) openProject(barOf(el.dataset.bar), el);
+  else if (p) { const list = PROJECTS[p.dataset.project].bars; openProject(list.find(b => inMonth(b)) || list.findLast(b => b.to < MONTHS[month].start) || list[0], p); }
+});
+tl.addEventListener("keydown", e => {
+  if (e.key === "Escape" && drag) { drop(true); return; }
+  const k = { ArrowLeft: -1, ArrowRight: 1 }[e.key], el = e.target.closest(".seg-bar"); if (!k || !el || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault();
+  const b = barOf(el.dataset.bar), was = [b.from, b.to]; if (e.shiftKey) { b.to = Math.min(LAST, Math.max(b.from, b.to + k)); setBar(b, b.from, b.to); } else setBar(b, b.from + k, b.to + k);
+  $("#tl-live").textContent = `${b.label}, ${span(b.from, b.to)}`;
+  if (String(was) !== String([b.from, b.to])) rememberKeys(b, was);
+});
+
+/* Project panel: Kinetic Sheet, on the right, or at the bottom on phones */
+const sheet = $("#proj"), pf = $("#proj-form"), pErr = $("#p-err"); let editing = null;
+const openers = new WeakMap();
+function open(dialog, opener, first) { openers.set(dialog, opener.dataset.focus || opener); dialog.showModal(); first.focus(); }
+for (const d of $$("dialog")) d.addEventListener("close", () => { const o = openers.get(d); (typeof o === "string" ? tl.querySelector(`[data-focus="${o}"]`) : o)?.focus(); });
+function openProject(b, opener) {
+  editing = b; const p = b.project; pErr.hidden = true; pf.due.removeAttribute("aria-invalid");
+  sheet.dataset.side = matchMedia("(width < 30em)").matches ? "bottom" : "right";
+  $("#proj-t").textContent = p.name; $("#proj-sub").textContent = `${p.tasks} tasks`;
+  pf.label.value = b.label; pf.start.value = iso(b.from); pf.due.value = iso(b.to);
+  pf.pct.value = p.pct; pf.pct.dispatchEvent(new Event("input", { bubbles: true }));
+  $("#proj-team").innerHTML = [...new Set(p.bars.flatMap(x => x.who))].map(id => `<li>${av(id).replace("<span", '<span aria-hidden="true"')}${esc(people[id][0])}</li>`).join("");
+  const next = upcoming.filter(t => t.project === p.name && !t.done);
+  $("#proj-next").innerHTML = next.map(t => `<li>${esc(t.title)}<small>${fmt(t.due)}</small></li>`).join("") || "<li>No open tasks</li>";
+  open(sheet, opener, pf.label);
+}
+$("#proj-cancel").addEventListener("click", () => sheet.close());
+pf.addEventListener("submit", e => {
+  const from = day(pf.start.value), to = day(pf.due.value), b = editing, p = b.project;
+  if (!(to >= from)) { e.preventDefault(); pErr.hidden = false; pf.due.setAttribute("aria-invalid", "true"); pf.due.focus(); return; }
+  const was = [b.from, b.to, b.label, p.pct], next = [from, to, pf.label.value.trim() || b.label, +pf.pct.value];
+  if (String(was) === String(next)) return;
+  const set = ([f, t, label, pct]) => { b.label = label; p.pct = pct; setBar(b, f, t); };
+  set(next); toast(`Saved changes to ${p.name}`, () => set(was), p);
+});
+
+/* Upcoming tasks (checkable) + recent activity */
+let uid = 0; const task = (due, title, project, who) => ({ id: ++uid, due: day(due), title, project, who });
+const upcoming = [
+  task("2026-10-15", "Implement responsive layout", "Website redesign", "TA"),
+  task("2026-10-16", "Create user flow for onboarding", "Mobile app", "LH"),
+  task("2026-10-19", "Update branding assets", "Branding", "QP"),
+  task("2026-10-20", "Set up analytics tracking", "Growth", "DV"),
+  task("2026-10-22", "Usability test: checkout", "Mobile app", "MN"),
+  task("2026-10-27", "Launch email sequence", "Growth", "TA")
+];
+const log = (who, text, meta, at = "Just now") => ({ id: ++uid, who, text, meta, at });
+const feed = [
+  log("TA", "<b>Tuan Anh</b> marked a task as completed", "Design homepage hero section", "2h ago"),
+  log("LH", "<b>Linh Ha</b> added a new comment", "On “Create user flow for onboarding”", "4h ago"),
+  log("QP", "<b>Quang Pham</b> uploaded 3 files", "Branding · logo exploration", "Yesterday"),
+  log("DV", "<b>Dao Vu</b> moved a task to In review", "Growth · landing page A/B copy", "Yesterday"),
+  log("MN", "<b>You</b> created a project", "Branding", "Oct 12")
+];
+const LIMIT = { "up-list": 4, feed: 3 }, expanded = { "up-list": false, feed: false };
+let query = "";
+const matches = text => !query || text.toLowerCase().includes(query);
+function filterRows() {
+  let back = false;
+  [...tl.querySelectorAll(".tl-row")].forEach((row, i) => { const p = PROJECTS[i], was = row.hidden; row.hidden = !matches(`${p.name} ${p.bars.filter(b => inMonth(b)).map(b => b.label).join(" ")}`); back ||= was && !row.hidden; });
+  if (back) fitBars(); // a hidden row can't be measured, and the window may have changed since
+  tally();
+}
+function tally() { // what the search finds, in the month on screen
+  const rows = tl.querySelectorAll(".tl-row:not([hidden])").length; $("#tl-empty").hidden = rows > 0;
+  $("#search-status").textContent = query ? `${$$("#up-list li").length} tasks, ${rows} projects, ${$$("#feed li").length} activity items match` : "";
+}
+function renderLists() {
+  const up = upcoming.filter(t => matches(`${t.title} ${t.project}`)), upShown = query || expanded["up-list"] ? up : up.slice(0, LIMIT["up-list"]);
+  $("#up-empty").hidden = up.length > 0;
+  $("#up-list").innerHTML = upShown.map(t => `<li class="${t.done ? "done" : ""}" data-key="t-${t.id}"><span class="when"><b>${fmt(t.due)}</b>${t.due === TODAY ? "Today" : fmt(t.due, { weekday: "short" })}</span>
+    <label class="kx-check"><input type="checkbox" class="kx-check-input" data-task="${t.id}"${t.done ? " checked" : ""}><span class="kx-check-box" aria-hidden="true"></span><span class="kx-check-label"><p>${esc(t.title)}</p><small>${t.project}<span class="sr who-name"> · ${esc(people[t.who][0])}</span></small></span></label>${avGroup([t.who])}</li>`).join("");
+  const fd = feed.filter(f => matches(`${f.text.replace(/<[^>]+>/g, "")} ${f.meta}`)), fdShown = query || expanded.feed ? fd : fd.slice(0, LIMIT.feed);
+  $("#feed-empty").hidden = fd.length > 0;
+  for (const b of $$("[data-more]")) { const k = b.dataset.more, total = k === "feed" ? fd.length : up.length; b.hidden = !!query || total <= LIMIT[k]; b.textContent = expanded[k] ? "Show less" : `View all (${total})`; b.setAttribute("aria-expanded", String(expanded[k])); }
+  $("#feed").innerHTML = fdShown.map(f => `<li data-key="f-${f.id}">${av(f.who).replace("<span", '<span aria-hidden="true"')}<div><p>${f.text}</p><small>${esc(f.meta)}</small></div><small>${f.at}</small></li>`).join("");
+}
+const refresh = () => { renderStats(); renderChart(); glide(renderLists); };
+function setDone(t, done) {
+  if (!!t.done === done) return; t.done = done;
+  const n = done ? 1 : -1; stats.done += n; stats.progress -= n; series[THIS_MONTH][29].done += n;
+  if (done) feed.unshift(t.log = log("MN", "<b>You</b> marked a task as completed", t.title));
+  else { feed.splice(feed.indexOf(t.log), 1); t.log = null; }
+  refresh();
+}
+const refocusTask = t => ($(`[data-task="${t.id}"]`) || $("#new-task")).focus();
+$("#up-list").addEventListener("change", e => {
+  const t = upcoming.find(x => x.id === +e.target.dataset.task); if (!t) return;
+  setDone(t, e.target.checked); refocusTask(t);
+  if (t.done) toast(`Completed “${t.title}”`, () => { setDone(t, false); refocusTask(t); }, t);
+  else toast(`Reopened “${t.title}”`, () => { setDone(t, true); refocusTask(t); }, t); // a change of its own, so Ctrl+Z takes back this and not an older task
+});
+for (const b of $$("[data-more]")) b.addEventListener("click", () => { grow(b.dataset.more); b.focus(); });
+/* View all / Show less: the list's own height runs, so its card, the timeline beside it and everything below move with it. */
+const growing = {};
+function grow(id) {
+  const list = $("#" + id), from = list.offsetHeight, more = expanded[id] = !expanded[id];
+  growing[id]?.cancel(); renderLists();
+  if (still()) return;
+  const to = list.offsetHeight, end = () => { delete growing[id]; if (!more) renderLists(); };
+  if (!more) { expanded[id] = true; const label = $(`[data-more="${id}"]`), text = label.textContent; renderLists(); expanded[id] = false; label.textContent = text; label.setAttribute("aria-expanded", "false"); } // the extra rows stay until the card has closed over them
+  const timing = { duration: 440, easing: "cubic-bezier(.4,0,.1,1)" };
+  for (const row of [...list.children].slice(LIMIT[id])) row.animate({ opacity: more ? [0, 1] : [1, 0] }, { ...timing, fill: "forwards" });
+  growing[id] = list.animate([{ height: `${from}px`, overflow: "clip" }, { height: `${to}px`, overflow: "clip" }], timing);
+  growing[id].onfinish = end;
+}
+
+/* Create task dialog */
+const dlg = $("#dlg"), form = $("#task-form"), title = $("#f-title"), err = $("#f-err");
+form.project.innerHTML = PROJECTS.map(p => `<option>${p.name}</option>`).join("");
+$("#new-task").addEventListener("click", e => { form.reset(); err.hidden = true; title.removeAttribute("aria-invalid"); open(dlg, e.currentTarget, title); });
+$("#cancel").addEventListener("click", () => dlg.close());
+form.addEventListener("submit", e => {
+  if (!title.value.trim()) { e.preventDefault(); err.hidden = false; title.setAttribute("aria-invalid", "true"); title.focus(); return; }
+  const t = task(form.due.value || iso(TODAY), title.value.trim(), form.project.value, "MN"), p = PROJECTS.find(x => x.name === t.project);
+  const made = log("MN", "<b>You</b> created a task", `${t.title} · ${t.project}`), count = n => { stats.total += n; stats.todo += n; p.tasks += n; series[THIS_MONTH][29].created += n; };
+  upcoming.push(t); upcoming.sort((a, b) => a.due - b.due); feed.unshift(made); count(1); refresh(); renderTimeline();
+  toast(`Task “${t.title}” created`, () => {
+    if (t.done) setDone(t, false);
+    upcoming.splice(upcoming.indexOf(t), 1); feed.splice(feed.indexOf(made), 1); count(-1); refresh(); renderTimeline(); $("#new-task").focus();
+  }, t);
+});
+
+/* Notifications: Kinetic Popover. Each one opens what it is about. */
+const notes = [
+  { who: "TA", text: "<b>Tuan Anh</b> mentioned you in Design homepage", at: "12 min ago", unread: true, bar: "0-2" },
+  { who: "MN", text: "<b>Implement responsive layout</b> is due today", at: "1h ago", unread: true, task: 1 },
+  { who: "LH", text: "<b>Linh Ha</b> commented on Create user flow for onboarding", at: "4h ago", task: 2 },
+  { who: "DV", text: "<b>Marketing campaign</b> starts tomorrow", at: "Yesterday", bar: "3-2" }
+];
+$("#note-list").innerHTML = notes.map((n, i) => `<li><button type="button" data-note="${i}">${av(n.who).replace("<span", '<span aria-hidden="true"')}<span><span>${n.text}</span><small>${n.at}</small></span><span class="dot"><span class="sr">Unread</span></span></button></li>`).join("");
+function renderNotes() {
+  const n = notes.filter(x => x.unread).length; $("#ping").hidden = !n; $("#read-all").hidden = !n;
+  $("#bell").setAttribute("aria-label", `Notifications, ${n ? `${n} new` : "none new"}`);
+  notes.forEach((x, i) => { $(`[data-note="${i}"] .dot`).hidden = !x.unread; });
+}
+$("#read-all").addEventListener("click", () => { for (const n of notes) n.unread = false; renderNotes(); $("[data-note]").focus(); });
+$("#note-list").addEventListener("click", e => {
+  const b = e.target.closest("[data-note]"); if (!b) return; const n = notes[b.dataset.note]; n.unread = false; renderNotes(); closePopover($("#notes"));
+  if (query) { $("#q").value = ""; search(); }
+  let target;
+  if (n.bar) { const bar = barOf(n.bar); if (!inMonth(bar)) showMonth(monthOf(bar.from)); target = tl.querySelector(`[data-bar="${n.bar}"]`); }
+  else { if (!$(`[data-task="${n.task}"]`)) { expanded["up-list"] = true; renderLists(); } target = $(`[data-task="${n.task}"]`); }
+  target.focus({ preventScroll: true }); const box = target.closest("li") || target; box.scrollIntoView({ block: "center" }); pulse(box);
+});
+
+/* Account: the same Kinetic Dropdown Menu in the top bar and the sidebar */
+const prof = $("#prof"), prf = $("#prof-form"), prErr = $("#pr-err");
+function renderProfile() {
+  const [name, role] = people.MN; $("#hi").textContent = `Good morning, ${name.split(" ")[0]}`;
+  for (const n of $$("[data-me=name]")) n.textContent = name; for (const n of $$("[data-me=role]")) n.textContent = role; for (const n of $$("[data-me=initial]")) n.textContent = name[0];
+  for (const b of $$(".account > button")) b.setAttribute("aria-label", `Account, ${name}`);
+}
+function setTheme(v) {
+  if (v === "system") { delete document.documentElement.dataset.theme; localStorage.removeItem("tasklane.theme"); } else { document.documentElement.dataset.theme = v; localStorage.setItem("tasklane.theme", v); }
+  for (const i of $$("[data-theme-choice]")) i.setAttribute("aria-checked", String(i.dataset.themeChoice === v));
+}
+for (const m of $$(".account")) m.addEventListener("kx-menu-select", e => {
+  const v = e.detail.item.dataset.themeChoice; if (v) { setTheme(v); return; }
+  prf.pname.value = people.MN[0]; prf.role.value = people.MN[1]; prErr.hidden = true; prf.pname.removeAttribute("aria-invalid"); open(prof, m.querySelector("button"), prf.pname);
+});
+$("#prof-cancel").addEventListener("click", () => prof.close());
+prf.addEventListener("submit", e => {
+  const name = prf.pname.value.trim(); if (!name) { e.preventDefault(); prErr.hidden = false; prf.pname.setAttribute("aria-invalid", "true"); prf.pname.focus(); return; }
+  people.MN = [name, prf.role.value.trim()]; renderProfile(); renderLists(); renderTimeline(); toast("Profile updated");
+});
+
+/* Toasts: Kinetic Toast. Undo is a shortcut; every change can also be reversed in the page. */
+const undos = []; // newest last; a toast can still be waiting for room when its change is undone from the keyboard
+const supersede = about => { for (const o of undos) if (o.about === about) o.dismiss(); }; // only the newest change to a thing offers Undo in a toast; Ctrl+Z still walks back through all of them
+function toast(text, undo, about) {
+  if (!undo) { showToast({ title: text }); return; }
+  const entry = { about, run() { const i = undos.indexOf(entry); if (i < 0) return; undos.splice(i, 1); undo(); showToast({ title: `Undone: ${text}` }); } };
+  if (about) supersede(about);
+  undos.push(entry);
+  entry.dismiss = showToast({ title: text, action: { label: "Undo", onAction: entry.run } });
+}
+function rememberKeys(b, [from, to]) { // no toast per key press; presses in a row are one change
+  const now = Date.now(), last = undos.at(-1); if (last?.b === b && now - last.at < 1000) { last.at = now; return; }
+  const entry = { b, about: b.project, at: now, dismiss() {}, run() { undos.splice(undos.indexOf(entry), 1); setBar(b, from, to); tl.querySelector(`[data-bar="${b.id}"]`).focus({ preventScroll: true }); showToast({ title: `Undone: “${b.label}” is ${span(from, to)} again` }); } };
+  supersede(b.project);
+  undos.push(entry);
+}
+/* Ctrl/⌘+Z undoes the newest change, so keyboard users don't have to Tab to the toast. */
+addEventListener("keydown", e => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "z" || !undos.length) return;
+  if (e.target.closest?.("input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable]") || $("dialog[open]")) return;
+  e.preventDefault(); const last = undos.at(-1); last.dismiss(); last.run();
+});
+
+/* Navigation and search */
+for (const a of $$(".nav a")) a.addEventListener("click", () => {
+  for (const o of $$(".nav a")) o.removeAttribute("aria-current"); a.setAttribute("aria-current", "page");
+  const t = $(a.getAttribute("href")); if (t.id === "top") return;
+  if (!t.hasAttribute("tabindex")) t.tabIndex = -1; setTimeout(() => t.focus({ preventScroll: true }), 0); pulse(t);
+});
+function search() { query = $("#q").value.trim().toLowerCase(); renderLists(); filterRows(); }
+addEventListener("keydown", e => {
+  const typing = e.target.closest?.("input, select, textarea, [contenteditable]");
+  if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" || e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) && !$("dialog[open]")) { e.preventDefault(); $("#q").focus(); $("#q").select(); }
+});
+$("#q").addEventListener("input", search);
+$("#q").addEventListener("keydown", e => { if (e.key === "Escape" && e.target.value) { e.preventDefault(); e.target.value = ""; search(); } });
+$("#q").setAttribute("aria-describedby", "search-help");
+/* iOS never shrinks dvh for its keyboard: tell the sheets how much of the screen is covered. */
+const vv = window.visualViewport;
+function keyboard() {
+  const covered = innerHeight - vv.height - vv.offsetTop;
+  document.documentElement.style.setProperty("--kb", `${vv.scale < 1.01 && covered > 120 ? Math.round(covered) : 0}px`); // less than 120px is a toolbar sliding; a scale is pinch zoom
+}
+for (const type of ["resize", "scroll"]) vv?.addEventListener(type, keyboard);
+
+setTheme(localStorage.getItem("tasklane.theme") || "system");
+/* The rail opens while a mouse is over it, or from a tap on it until a tap elsewhere. Escape closes it, and keyboard focus still in it does not open it again. */
+{
+  const side = $("#side"), open = on => side.toggleAttribute("data-open", on);
+  side.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") open(true); });
+  side.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") open(false); });
+  addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") open(side.contains(e.target)); });
+  addEventListener("keydown", e => { if (e.key !== "Escape" || e.defaultPrevented) return; open(false); side.toggleAttribute("data-shut", side.contains(document.activeElement)); }); // a menu in the rail takes the first Escape
+  side.addEventListener("focusout", e => { if (!side.contains(e.relatedTarget) && document.activeElement !== e.target) side.removeAttribute("data-shut"); }); // not when only the window loses focus
+}
+
+renderProfile(); renderNotes(); renderStats(); renderChart(); renderTimeline(); renderLists();
+}
+</script>
+</body>
+</html>

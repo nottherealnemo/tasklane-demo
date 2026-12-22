@@ -1,0 +1,113 @@
+/* Kinetic — Button */
+.kx-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kx-button-gap);
+  height: var(--kx-button-height-md);
+  padding-inline: var(--kx-button-paddingX-md);
+  border-radius: var(--kx-button-radius);
+  border: var(--kx-border-thin) solid transparent;
+  font-family: var(--kx-font-family-sans);
+  font-size: var(--kx-button-font-size);
+  font-weight: var(--kx-button-font-weight);
+  line-height: 1;
+  letter-spacing: var(--kx-font-tracking-normal);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  transition: var(--kx-button-transition);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* display above would beat the browser's own [hidden] rule; keep the standard
+   attribute working (until-found keeps its native, findable behaviour). */
+.kx-btn[hidden]:not([hidden="until-found"]) { display: none; }
+
+.kx-btn[data-size="sm"] {
+  height: var(--kx-button-height-sm);
+  padding-inline: var(--kx-button-paddingX-sm);
+  font-size: var(--kx-font-size-caption);
+}
+
+.kx-btn[data-size="lg"] {
+  height: var(--kx-button-height-lg);
+  padding-inline: var(--kx-button-paddingX-lg);
+  font-size: var(--kx-font-size-body);
+}
+
+/* Primary — maximum legibility pair */
+.kx-btn[data-intent="primary"] {
+  background: var(--kx-color-action-bg);
+  color:      var(--kx-color-action-fg);
+}
+.kx-btn[data-intent="primary"]:hover  { background: var(--kx-color-action-bg-hover); }
+.kx-btn[data-intent="primary"]:active { background: var(--kx-color-action-bg-pressed); }
+
+/* Accent — brand orange with tested fg */
+.kx-btn[data-intent="accent"] {
+  background: var(--kx-color-accent-bg);
+  color:      var(--kx-color-accent-fg);
+}
+.kx-btn[data-intent="accent"]:hover  { background: var(--kx-color-accent-bg-hover); }
+.kx-btn[data-intent="accent"]:active { background: var(--kx-color-accent-bg-pressed); }
+
+/* Secondary — outlined */
+.kx-btn[data-intent="secondary"] {
+  background: transparent;
+  color:      var(--kx-color-fg-default);
+  border-color: var(--kx-color-border-strong);
+}
+.kx-btn[data-intent="secondary"]:hover  { background: var(--kx-color-bg-muted); }
+.kx-btn[data-intent="secondary"]:active { background: var(--kx-color-bg-subtle); }
+
+/* Ghost — low-affordance, for toolbars */
+.kx-btn[data-intent="ghost"] {
+  background: transparent;
+  color:      var(--kx-color-fg-default);
+}
+.kx-btn[data-intent="ghost"]:hover  { background: var(--kx-color-bg-muted); }
+.kx-btn[data-intent="ghost"]:active { background: var(--kx-color-bg-subtle); }
+
+/* Danger — destructive */
+.kx-btn[data-intent="danger"] {
+  background: var(--kx-color-status-danger-bg);
+  color:      var(--kx-color-status-danger-fg);
+}
+.kx-btn[data-intent="danger"]:hover,
+.kx-btn[data-intent="danger"]:active {
+  filter: brightness(0.92);
+}
+
+.kx-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--kx-shadow-focus);
+}
+
+.kx-btn:disabled,
+.kx-btn[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.kx-btn[aria-busy="true"] {
+  pointer-events: none;
+}
+.kx-btn[aria-busy="true"]::before {
+  content: "";
+  width: 1em;
+  height: 1em;
+  margin-inline-end: var(--kx-space-2);
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: kx-btn-spin 700ms linear infinite;
+}
+
+@keyframes kx-btn-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .kx-btn { transition: none; }
+  .kx-btn[aria-busy="true"]::before { animation: none; }
+}

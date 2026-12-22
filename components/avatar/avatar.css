@@ -1,0 +1,42 @@
+/* Kinetic — Avatar */
+.kx-avatar {
+  --kx-avatar-size: var(--kx-avatar-size-md);
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--kx-avatar-size);
+  height: var(--kx-avatar-size);
+  overflow: hidden;
+  border-radius: var(--kx-avatar-radius);
+  background: var(--kx-color-bg-muted);
+  color: var(--kx-color-fg-default);
+  font-family: var(--kx-font-family-sans);
+  font-size: var(--kx-avatar-font-size-md);
+  font-weight: var(--kx-avatar-font-weight);
+  line-height: 1;
+  text-transform: uppercase;
+  user-select: none;
+}
+.kx-avatar[data-size="sm"] { --kx-avatar-size: var(--kx-avatar-size-sm); font-size: var(--kx-avatar-font-size-sm); }
+.kx-avatar[data-size="lg"] { --kx-avatar-size: var(--kx-avatar-size-lg); font-size: var(--kx-avatar-font-size-lg); }
+.kx-avatar[data-shape="square"] { border-radius: var(--kx-radius-md); }
+
+.kx-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Stack: later avatars overlap earlier ones; a ring separates them. */
+.kx-avatar-group {
+  display: inline-flex;
+  align-items: center;
+}
+.kx-avatar-group > .kx-avatar {
+  box-shadow: 0 0 0 var(--kx-avatar-ring-width) var(--kx-color-bg-default);
+}
+.kx-avatar-group > .kx-avatar + .kx-avatar {
+  margin-left: var(--kx-avatar-group-overlap);
+}

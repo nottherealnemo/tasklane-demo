@@ -1,0 +1,102 @@
+/* Kinetic — Sheet: a <dialog> pinned to one edge of the viewport. */
+.kx-sheet {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(var(--kx-sheet-width), 100vw);
+  max-width: 100vw;
+  height: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--kx-color-fg-default);
+  overflow: visible;
+}
+.kx-sheet[data-side="left"] { inset: 0 auto 0 0; }
+.kx-sheet[data-side="bottom"] {
+  inset: auto 0 0 0;
+  width: 100%;
+  height: auto;
+  max-height: var(--kx-sheet-maxHeight-bottom);
+}
+.kx-sheet::backdrop { background: var(--kx-sheet-backdrop); }
+
+.kx-sheet-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kx-sheet-gap);
+  box-sizing: border-box;
+  height: 100%;
+  max-height: inherit;
+  padding: var(--kx-sheet-paddingY) var(--kx-sheet-paddingX);
+  background: var(--kx-color-bg-default);
+  box-shadow: var(--kx-sheet-shadow);
+  font-family: var(--kx-font-family-sans);
+}
+.kx-sheet[data-side="bottom"] .kx-sheet-panel {
+  border-radius: var(--kx-sheet-radius) var(--kx-sheet-radius) 0 0;
+}
+/* Hairline on the inner edge: in dark theme the panel and dimmed page are
+   both near-black, and the shadow alone doesn't separate them. */
+.kx-sheet-panel                            { border-left:  1px solid var(--kx-color-border-default); }
+.kx-sheet[data-side="left"]   .kx-sheet-panel { border-left: 0; border-right: 1px solid var(--kx-color-border-default); }
+.kx-sheet[data-side="bottom"] .kx-sheet-panel { border-left: 0; border-top:   1px solid var(--kx-color-border-default); }
+
+.kx-sheet-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--kx-space-3);
+}
+.kx-sheet-title {
+  font-family: var(--kx-font-family-display);
+  margin: 0;
+  font-size: var(--kx-font-size-heading-md);
+  font-weight: var(--kx-font-weight-semibold);
+  letter-spacing: var(--kx-font-tracking-tight);
+}
+.kx-sheet-close {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--kx-radius-md);
+  background: transparent;
+  color: var(--kx-color-fg-muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.kx-sheet-close > svg { display: block; margin: auto; }
+.kx-sheet-close:hover { background: var(--kx-color-bg-muted); color: var(--kx-color-fg-default); }
+.kx-sheet-close:focus-visible { outline: none; box-shadow: var(--kx-shadow-focus); }
+
+.kx-sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  color: var(--kx-color-fg-muted);
+  font-size: var(--kx-font-size-body);
+  line-height: var(--kx-font-leading-normal);
+}
+.kx-sheet-footer {
+  display: flex;
+  gap: var(--kx-space-2);
+  justify-content: flex-end;
+}
+
+.kx-sheet[open]                    { animation: kx-sheet-in-right var(--kx-sheet-duration) var(--kx-easing-emphasized); }
+.kx-sheet[open][data-side="left"]  { animation-name: kx-sheet-in-left; }
+.kx-sheet[open][data-side="bottom"]{ animation-name: kx-sheet-in-bottom; }
+.kx-sheet[open]::backdrop          { animation: kx-sheet-fade var(--kx-sheet-duration) var(--kx-easing-standard); }
+
+@keyframes kx-sheet-in-right  { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes kx-sheet-in-left   { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes kx-sheet-in-bottom { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes kx-sheet-fade      { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .kx-sheet[open],
+  .kx-sheet[open]::backdrop { animation: none; }
+}

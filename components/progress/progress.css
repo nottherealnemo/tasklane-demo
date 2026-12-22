@@ -1,0 +1,60 @@
+/* Kinetic — Progress
+   Set the fill with the --kx-progress-value custom property (0–100) and keep
+   aria-valuenow in sync. */
+.kx-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kx-progress-gap);
+  font-family: var(--kx-font-family-sans);
+}
+.kx-progress-label {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--kx-space-3);
+  font-size: var(--kx-progress-label-font-size);
+  color: var(--kx-color-fg-default);
+}
+.kx-progress-label > :last-child { color: var(--kx-color-fg-muted); font-variant-numeric: tabular-nums; }
+
+.kx-progress-track {
+  --kx-progress-value: 0;
+  position: relative;
+  height: var(--kx-progress-height-md);
+  overflow: hidden;
+  border-radius: var(--kx-progress-radius);
+  background: var(--kx-color-bg-muted);
+}
+.kx-progress[data-size="sm"] .kx-progress-track { height: var(--kx-progress-height-sm); }
+
+.kx-progress-bar {
+  height: 100%;
+  width: calc(var(--kx-progress-value) * 1%);
+  border-radius: inherit;
+  background: var(--kx-color-action-bg);
+  transition: var(--kx-progress-transition);
+}
+.kx-progress[data-tone="accent"]  .kx-progress-bar { background: var(--kx-color-accent-bg); }
+.kx-progress[data-tone="success"] .kx-progress-bar { background: var(--kx-color-status-success-bg); }
+.kx-progress[data-tone="warning"] .kx-progress-bar { background: var(--kx-color-status-warning-bg); }
+.kx-progress[data-tone="danger"]  .kx-progress-bar { background: var(--kx-color-status-danger-bg); }
+
+/* Indeterminate: no aria-valuenow, a segment slides across the track. */
+.kx-progress-track[data-indeterminate] .kx-progress-bar {
+  position: absolute;
+  left: 0;
+  width: 40%;
+  animation: kx-progress-slide 1400ms var(--kx-easing-standard) infinite;
+}
+@keyframes kx-progress-slide {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(250%); } /* 250% of the 40% segment = the full track */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kx-progress-bar { transition: none; }
+  .kx-progress-track[data-indeterminate] .kx-progress-bar {
+    animation: none;
+    width: 100%;
+    opacity: 0.5;
+  }
+}

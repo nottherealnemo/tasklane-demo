@@ -1,0 +1,82 @@
+/* Kinetic — Dropdown Menu (menu button pattern) */
+.kx-menu {
+  position: relative;
+  display: inline-block;
+  /* Hug the trigger even as a stretched flex/grid item (align-items: stretch),
+     so the list's top: 100% stays under the trigger instead of the bottom of
+     the row. Centered rows still center. */
+  width: fit-content;
+  height: fit-content;
+}
+
+.kx-menu-list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + var(--kx-dropdown-menu-offset));
+  left: 0;
+  min-width: var(--kx-dropdown-menu-minWidth);
+  margin: 0;
+  padding: var(--kx-dropdown-menu-paddingY) 0;
+  list-style: none;
+  background: var(--kx-color-bg-default);
+  border: var(--kx-dropdown-menu-border-width) solid var(--kx-color-border-default);
+  border-radius: var(--kx-dropdown-menu-radius);
+  box-shadow: var(--kx-dropdown-menu-shadow);
+  font-family: var(--kx-font-family-sans);
+}
+.kx-menu[data-align="end"] .kx-menu-list { left: auto; right: 0; }
+.kx-menu-list[hidden] { display: none; }
+
+.kx-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--kx-space-2);
+  width: 100%;
+  padding: var(--kx-dropdown-menu-item-paddingY) var(--kx-dropdown-menu-item-paddingX);
+  border: 0;
+  background: transparent;
+  color: var(--kx-color-fg-default);
+  font: inherit;
+  font-size: var(--kx-dropdown-menu-item-font-size);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.kx-menu-item:hover,
+.kx-menu-item:focus {
+  outline: none;
+  background: var(--kx-color-bg-muted);
+}
+.kx-menu-item:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--kx-color-border-focus);
+}
+/* Same color-mix approach as Alert. 65% keeps >= 4.5:1 on the item and its
+   hover background in both themes (raw danger red is 3.4:1 on dark). */
+.kx-menu-item[data-intent="danger"] {
+  color: color-mix(in srgb, var(--kx-color-status-danger-bg) 65%, var(--kx-color-fg-default));
+}
+/* Single-choice items (view settings such as a date range): a check marks the chosen one. */
+.kx-menu-item[role="menuitemradio"]::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 5px;
+  margin: 0 3px 3px 1px;
+}
+.kx-menu-item[role="menuitemradio"][aria-checked="true"]::before {
+  border-left: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+.kx-menu-item[role="menuitemradio"][aria-checked="true"] { font-weight: var(--kx-font-weight-medium); }
+.kx-menu-item[aria-disabled="true"] {
+  color: var(--kx-color-fg-disabled);
+  cursor: not-allowed;
+}
+.kx-menu-item[aria-disabled="true"]:hover { background: transparent; }
+
+.kx-menu-separator {
+  height: 1px;
+  margin: var(--kx-dropdown-menu-paddingY) 0;
+  background: var(--kx-color-border-default);
+}

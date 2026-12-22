@@ -1,0 +1,57 @@
+/* Kinetic — Input (the label, hint and error around it come from Field) */
+.kx-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--kx-input-height-md);
+  padding-inline: var(--kx-input-paddingX);
+  background: var(--kx-color-bg-elevated);
+  color: var(--kx-color-fg-default);
+  font-family: inherit;
+  font-size: var(--kx-input-font-size);
+  line-height: 1.4;
+  border: var(--kx-input-border-width) solid var(--kx-color-border-control);
+  border-radius: var(--kx-input-radius);
+  transition: border-color var(--kx-duration-fast) var(--kx-easing-standard),
+              box-shadow var(--kx-duration-fast) var(--kx-easing-standard);
+  /* Normalize native type=search / type=number appearance so every type
+     at the same size produces the same bounding box. */
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+}
+
+/* Keep the native "x" clear control on search inputs so the clear
+   affordance survives the appearance:none above (WebKit only; other
+   engines render a control-less search field, matching text inputs). */
+.kx-input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: searchfield-cancel-button;
+  cursor: pointer;
+}
+
+.kx-input::placeholder { color: var(--kx-input-placeholder-color); }
+
+.kx-input:hover:not(:disabled) { border-color: var(--kx-color-border-control-hover); }
+
+.kx-input:focus-visible {
+  outline: none;
+  border-color: var(--kx-color-border-focus);
+  box-shadow: var(--kx-shadow-focus);
+}
+
+.kx-field[data-size="sm"] .kx-input { height: var(--kx-input-height-sm); font-size: var(--kx-font-size-body-sm); }
+.kx-field[data-size="lg"] .kx-input { height: var(--kx-input-height-lg); font-size: var(--kx-font-size-heading-sm); }
+
+.kx-field[data-state="error"] .kx-input,
+.kx-input[aria-invalid="true"] {
+  border-color: var(--kx-color-status-danger-bg);
+}
+.kx-field[data-state="error"] .kx-input:focus-visible,
+.kx-input[aria-invalid="true"]:focus-visible {
+  box-shadow: 0 0 0 3px rgba(200, 52, 42, 0.35);
+}
+
+.kx-input:disabled {
+  background: var(--kx-color-bg-muted);
+  color: var(--kx-color-fg-disabled);
+  cursor: not-allowed;
+}

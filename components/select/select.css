@@ -1,0 +1,41 @@
+/* Kinetic — Select (native) */
+.kx-select {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--kx-select-height-md);
+  padding: 0 var(--kx-select-paddingRight) 0 var(--kx-select-paddingX);
+  background-color: var(--kx-color-bg-elevated);
+  color: var(--kx-color-fg-default);
+  font-family: inherit;
+  font-size: var(--kx-select-font-size);
+  line-height: 1.4;
+  border: var(--kx-select-border-width) solid var(--kx-color-border-control);
+  border-radius: var(--kx-select-radius);
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  /* Chevron drawn via embedded SVG so we don't depend on an icon font. */
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23777B87' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 8 10 12 14 8'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right var(--kx-space-3) center;
+  background-size: 16px 16px;
+  transition: border-color var(--kx-duration-fast) var(--kx-easing-standard),
+              box-shadow var(--kx-duration-fast) var(--kx-easing-standard);
+}
+
+.kx-field[data-size="sm"] .kx-select { height: var(--kx-select-height-sm); font-size: var(--kx-font-size-body-sm); }
+.kx-field[data-size="lg"] .kx-select { height: var(--kx-select-height-lg); font-size: var(--kx-font-size-heading-sm); }
+
+.kx-select:hover:not(:disabled) { border-color: var(--kx-color-border-control-hover); }
+.kx-select:focus-visible {
+  outline: none;
+  border-color: var(--kx-color-border-focus);
+  box-shadow: var(--kx-shadow-focus);
+}
+.kx-field[data-state="error"] .kx-select,
+.kx-select[aria-invalid="true"] { border-color: var(--kx-color-status-danger-bg); }
+.kx-select:disabled {
+  background-color: var(--kx-color-bg-muted);
+  color: var(--kx-color-fg-disabled);
+  cursor: not-allowed;
+}

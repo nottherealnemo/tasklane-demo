@@ -1,0 +1,73 @@
+/* Kinetic — Checkbox */
+.kx-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kx-checkbox-gap);
+  font-family: var(--kx-font-family-sans);
+  font-size: var(--kx-font-size-body-sm);
+  color: var(--kx-color-fg-default);
+  cursor: pointer;
+  user-select: none;
+}
+
+.kx-check-input {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+
+.kx-check-box {
+  width: var(--kx-checkbox-size);
+  height: var(--kx-checkbox-size);
+  flex-shrink: 0;
+  border: var(--kx-checkbox-border-width) solid var(--kx-color-border-control);
+  border-radius: var(--kx-checkbox-radius);
+  background: var(--kx-color-bg-default);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--kx-duration-fast) var(--kx-easing-standard),
+              border-color var(--kx-duration-fast) var(--kx-easing-standard),
+              box-shadow var(--kx-duration-fast) var(--kx-easing-standard);
+}
+
+.kx-check-input:focus-visible + .kx-check-box {
+  box-shadow: var(--kx-shadow-focus);
+  border-color: var(--kx-color-border-focus);
+}
+
+.kx-check-input:checked + .kx-check-box {
+  background: var(--kx-color-action-bg);
+  border-color: var(--kx-color-action-bg);
+}
+
+/* SVG tick, inlined via mask so it inherits color.action.fg */
+.kx-check-input:checked + .kx-check-box::after {
+  content: "";
+  width: 12px; height: 12px;
+  background: var(--kx-color-action-fg);
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M3 8.5l3.2 3L13 5.2'/></svg>") center / contain no-repeat;
+          mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M3 8.5l3.2 3L13 5.2'/></svg>") center / contain no-repeat;
+}
+
+.kx-check-input:indeterminate + .kx-check-box {
+  background: var(--kx-color-action-bg);
+  border-color: var(--kx-color-action-bg);
+}
+.kx-check-input:indeterminate + .kx-check-box::after {
+  content: "";
+  width: 10px; height: 2px;
+  background: var(--kx-color-action-fg);
+  border-radius: 1px;
+}
+
+.kx-check-input:disabled + .kx-check-box {
+  background: var(--kx-color-bg-muted);
+  border-color: var(--kx-color-border-default);
+  cursor: not-allowed;
+}
+.kx-check-input:disabled ~ .kx-check-label { color: var(--kx-color-fg-disabled); cursor: not-allowed; }
+
+.kx-check[data-state="error"] .kx-check-box { border-color: var(--kx-color-status-danger-bg); }

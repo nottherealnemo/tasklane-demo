@@ -1,0 +1,53 @@
+/* Kinetic — Popover (non-modal dialog anchored to a trigger) */
+.kx-popover-wrap {
+  position: relative;
+  display: inline-block;
+  /* Hug the trigger even inside a stretched flex/grid row, so the panel is
+     placed against the trigger, not the bottom of the row. */
+  width: fit-content;
+  height: fit-content;
+}
+
+.kx-popover {
+  --kx-popover-shift: 0px;
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + var(--kx-popover-offset));
+  left: 0;
+  box-sizing: border-box;
+  width: var(--kx-popover-width);
+  max-width: calc(100vw - 2 * var(--kx-popover-viewport-inset));
+  padding: var(--kx-popover-padding);
+  display: flex;
+  flex-direction: column;
+  gap: var(--kx-space-3);
+  background: var(--kx-color-bg-default);
+  color: var(--kx-color-fg-default);
+  border: var(--kx-popover-border-width) solid var(--kx-color-border-default);
+  border-radius: var(--kx-popover-radius);
+  box-shadow: var(--kx-popover-shadow);
+  font-family: var(--kx-font-family-sans);
+  font-size: var(--kx-font-size-body-sm);
+  line-height: 1.5;
+  text-align: left;
+  transform: translateX(var(--kx-popover-shift));
+}
+.kx-popover[hidden] { display: none; }
+.kx-popover-wrap[data-align="end"] > .kx-popover { left: auto; right: 0; }
+/* popover.js flips the panel above the trigger when there is no room below. */
+.kx-popover[data-side="top"] { top: auto; bottom: calc(100% + var(--kx-popover-offset)); }
+.kx-popover:focus-visible { outline: none; box-shadow: var(--kx-popover-shadow), var(--kx-shadow-focus); }
+
+.kx-popover-title {
+  margin: 0;
+  font-size: var(--kx-popover-title-font-size);
+  font-weight: var(--kx-popover-title-font-weight);
+  line-height: 1.3;
+}
+.kx-popover-body { margin: 0; color: var(--kx-color-fg-muted); overflow-wrap: anywhere; }
+.kx-popover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--kx-space-2);
+}

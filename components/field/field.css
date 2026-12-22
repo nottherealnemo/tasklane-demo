@@ -1,0 +1,71 @@
+/* Kinetic — Field (label, help and error around any form control) */
+.kx-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kx-field-gap);
+  min-width: 0;
+  font-family: var(--kx-font-family-sans);
+  color: var(--kx-color-fg-default);
+}
+
+.kx-field-label {
+  font-size: var(--kx-field-label-font-size);
+  font-weight: var(--kx-field-label-font-weight);
+  color: var(--kx-color-fg-default);
+}
+/* The visible marks are decoration; the control's own required attribute is what is announced. */
+.kx-field-required { margin-inline-start: 2px; color: var(--kx-color-status-danger-bg); }
+.kx-field-optional { margin-inline-start: var(--kx-space-1); font-weight: var(--kx-font-weight-regular); color: var(--kx-color-fg-muted); }
+
+.kx-field-hint  { font-size: var(--kx-field-hint-font-size); color: var(--kx-color-fg-muted); }
+.kx-field-error { font-size: var(--kx-field-error-font-size); color: var(--kx-color-status-danger-bg); font-weight: var(--kx-font-weight-medium); }
+.kx-field-hint[hidden], .kx-field-error[hidden] { display: none; }
+
+/* Label beside the control (settings rows). Stacks again when the row is narrow. */
+.kx-field[data-orientation="horizontal"] {
+  display: grid;
+  grid-template-columns: minmax(0, var(--kx-field-horizontal-labelWidth)) minmax(0, 1fr);
+  column-gap: var(--kx-field-horizontal-gap);
+  row-gap: var(--kx-field-gap);
+  align-items: start;
+}
+.kx-field[data-orientation="horizontal"] > .kx-field-label { grid-column: 1; padding-block-start: var(--kx-space-2); }
+.kx-field[data-orientation="horizontal"] > :not(.kx-field-label) { grid-column: 2; min-width: 0; }
+@container (max-width: 480px) {
+  .kx-field[data-orientation="horizontal"] { display: flex; }
+  .kx-field[data-orientation="horizontal"] > .kx-field-label { padding-block-start: 0; }
+}
+@media (max-width: 480px) {
+  .kx-field[data-orientation="horizontal"] { display: flex; }
+  .kx-field[data-orientation="horizontal"] > .kx-field-label { padding-block-start: 0; }
+}
+
+/* Several related fields under one legend. */
+.kx-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kx-field-group-gap);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: var(--kx-font-family-sans);
+  container-type: inline-size;
+}
+.kx-fieldset-legend {
+  padding: 0;
+  margin-block-end: var(--kx-space-2);
+  font-size: var(--kx-field-legend-font-size);
+  font-weight: var(--kx-font-weight-semibold);
+  color: var(--kx-color-fg-default);
+}
+.kx-fieldset-description { margin: calc(-1 * var(--kx-space-2)) 0 0; font-size: var(--kx-field-hint-font-size); color: var(--kx-color-fg-muted); }
+
+/* Fields side by side that wrap onto new lines when there is no room. */
+.kx-field-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kx-field-group-gap);
+  min-width: 0;
+}
+.kx-field-row > .kx-field { flex: 1 1 var(--kx-field-row-minWidth); }

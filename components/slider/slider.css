@@ -1,0 +1,120 @@
+/* Kinetic — Slider (native range input, single value or min–max range) */
+.kx-slider {
+  --kx-slider-thumb: var(--kx-slider-thumb-size);
+  display: flex;
+  flex-direction: column;
+  gap: var(--kx-space-1);
+  min-width: 0;
+  font-family: var(--kx-font-family-sans);
+  color: var(--kx-color-fg-default);
+}
+/* Bigger thumbs where the pointer is a finger. */
+@media (pointer: coarse) {
+  .kx-slider { --kx-slider-thumb: var(--kx-slider-thumb-size-touch); }
+}
+
+.kx-slider-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--kx-space-1) var(--kx-space-3);
+}
+.kx-slider-label { font-size: var(--kx-font-size-body-sm); font-weight: var(--kx-font-weight-medium); }
+.kx-slider-value {
+  font-size: var(--kx-slider-value-font-size);
+  color: var(--kx-color-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.kx-slider-control {
+  position: relative;
+  height: max(var(--kx-slider-hit-height), calc(var(--kx-slider-thumb) + 12px));
+  /* slider.js sets these from the values, as fractions of the scale. */
+  --kx-slider-from-n: 0;
+  --kx-slider-to-n: 0.5;
+}
+/* Track and filled part, drawn behind the transparent native tracks. The
+   native thumb centre travels from half a thumb in to half a thumb from the end. */
+.kx-slider-control::before,
+.kx-slider-control::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  height: var(--kx-slider-track-height);
+  border-radius: var(--kx-slider-radius);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.kx-slider-control::before {
+  left: calc(var(--kx-slider-thumb) / 2);
+  right: calc(var(--kx-slider-thumb) / 2);
+  background: var(--kx-color-bg-muted);
+  box-shadow: inset 0 0 0 1px var(--kx-color-border-default);
+}
+.kx-slider-control::after {
+  --kx-slider-span: calc(100% - var(--kx-slider-thumb));
+  left: calc(var(--kx-slider-thumb) / 2 + var(--kx-slider-span) * var(--kx-slider-from-n));
+  width: calc(var(--kx-slider-span) * (var(--kx-slider-to-n) - var(--kx-slider-from-n)));
+  background: var(--kx-color-action-bg);
+}
+
+.kx-slider-input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.kx-slider-input:focus { outline: none; }
+.kx-slider-input::-webkit-slider-runnable-track { height: 100%; background: transparent; }
+.kx-slider-input::-moz-range-track { height: 100%; background: transparent; }
+.kx-slider-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--kx-slider-thumb);
+  height: var(--kx-slider-thumb);
+  margin-top: calc((max(var(--kx-slider-hit-height), calc(var(--kx-slider-thumb) + 12px)) - var(--kx-slider-thumb)) / 2);
+  border-radius: 50%;
+  background: var(--kx-color-bg-default);
+  border: var(--kx-slider-thumb-border-width) solid var(--kx-color-action-bg);
+  box-shadow: var(--kx-shadow-sm);
+  pointer-events: auto;
+}
+.kx-slider-input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--kx-slider-thumb);
+  height: var(--kx-slider-thumb);
+  border-radius: 50%;
+  background: var(--kx-color-bg-default);
+  border: var(--kx-slider-thumb-border-width) solid var(--kx-color-action-bg);
+  box-shadow: var(--kx-shadow-sm);
+  pointer-events: auto;
+}
+.kx-slider-input:focus-visible::-webkit-slider-thumb { box-shadow: var(--kx-shadow-focus); }
+.kx-slider-input:focus-visible::-moz-range-thumb { box-shadow: var(--kx-shadow-focus); }
+
+/* Range: two overlapping inputs. Only the thumbs take pointer input, so each
+   thumb can be dragged; the input moved last sits on top. */
+.kx-slider[data-range] .kx-slider-input { pointer-events: none; }
+.kx-slider[data-range] .kx-slider-input[data-top] { z-index: 2; }
+
+.kx-slider-input:disabled { cursor: not-allowed; }
+.kx-slider-input:disabled::-webkit-slider-thumb { border-color: var(--kx-color-fg-disabled); box-shadow: none; }
+.kx-slider-input:disabled::-moz-range-thumb { border-color: var(--kx-color-fg-disabled); box-shadow: none; }
+.kx-slider:has(.kx-slider-input:disabled) .kx-slider-control::after { background: var(--kx-color-fg-disabled); }
+.kx-slider:has(.kx-slider-input:disabled) { color: var(--kx-color-fg-disabled); }
+
+.kx-slider-scale {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--kx-space-2);
+  font-size: var(--kx-slider-scale-font-size);
+  color: var(--kx-color-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
