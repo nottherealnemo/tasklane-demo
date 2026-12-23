@@ -1,0 +1,39 @@
+/* Kinetic — Textarea */
+.kx-textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--kx-textarea-minHeight);
+  padding: var(--kx-textarea-paddingY) var(--kx-textarea-paddingX);
+  background: var(--kx-color-bg-elevated);
+  color: var(--kx-color-fg-default);
+  font-family: inherit;
+  font-size: var(--kx-textarea-font-size);
+  line-height: 1.5;
+  border: var(--kx-textarea-border-width) solid var(--kx-color-border-control);
+  border-radius: var(--kx-textarea-radius);
+  transition: border-color var(--kx-duration-fast) var(--kx-easing-standard),
+              box-shadow var(--kx-duration-fast) var(--kx-easing-standard);
+  resize: vertical;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.kx-textarea::placeholder { color: var(--kx-color-fg-subtle); }
+.kx-textarea:hover:not(:disabled) { border-color: var(--kx-color-border-control-hover); }
+.kx-textarea:focus-visible {
+  outline: none;
+  border-color: var(--kx-color-border-focus);
+  box-shadow: var(--kx-shadow-focus);
+}
+
+.kx-field[data-state="error"] .kx-textarea,
+.kx-textarea[aria-invalid="true"] {
+  border-color: var(--kx-color-status-danger-bg);
+}
+
+.kx-textarea:disabled {
+  background: var(--kx-color-bg-muted);
+  color: var(--kx-color-fg-disabled);
+  cursor: not-allowed;
+  resize: none;
+}

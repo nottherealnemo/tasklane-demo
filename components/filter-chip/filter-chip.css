@@ -1,0 +1,109 @@
+/* Kinetic — Filter Chip (toggle buttons that narrow a list) */
+.kx-chip-group {
+  --kx-chip-height: var(--kx-filter-chip-height);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kx-filter-chip-gap);
+  min-width: 0;
+  font-family: var(--kx-font-family-sans);
+}
+@media (pointer: coarse) {
+  .kx-chip-group { --kx-chip-height: var(--kx-filter-chip-height-touch); }
+}
+/* One scrolling row instead of wrapping; padding keeps focus rings visible. */
+.kx-chip-group[data-overflow="scroll"] {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 4px;
+  margin: -4px;
+  scrollbar-width: thin;
+  scroll-padding-inline: var(--kx-space-4);
+  -webkit-overflow-scrolling: touch;
+}
+.kx-chip-group[data-overflow="scroll"] > * { flex: none; }
+
+.kx-chip,
+.kx-chip-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kx-space-1);
+  box-sizing: border-box;
+  height: var(--kx-chip-height);
+  max-width: 100%;
+  padding: 0 var(--kx-filter-chip-paddingX);
+  border: var(--kx-filter-chip-border-width) solid var(--kx-color-border-default);
+  border-radius: var(--kx-filter-chip-radius);
+  background: var(--kx-color-bg-default);
+  color: var(--kx-color-fg-default);
+  font: inherit;
+  font-size: var(--kx-filter-chip-font-size);
+  font-weight: var(--kx-filter-chip-font-weight);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--kx-duration-fast) var(--kx-easing-standard),
+              border-color var(--kx-duration-fast) var(--kx-easing-standard);
+}
+.kx-chip:hover { border-color: var(--kx-color-border-strong); background: var(--kx-color-bg-subtle); }
+.kx-chip:focus-visible,
+.kx-chip-clear:focus-visible { outline: none; box-shadow: var(--kx-shadow-focus); }
+
+/* Pressed: filled, plus a check so the state is not carried by color alone. */
+.kx-chip[aria-pressed="true"] {
+  background: var(--kx-color-action-bg);
+  border-color: var(--kx-color-action-bg);
+  color: var(--kx-color-action-fg);
+}
+.kx-chip[aria-pressed="true"]::before {
+  content: "";
+  width: 0.35em;
+  height: 0.7em;
+  margin: -0.15em 0.2em 0 0.05em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.kx-chip[aria-pressed="true"]:hover { background: var(--kx-color-action-bg-hover); }
+
+.kx-chip-label { overflow: hidden; text-overflow: ellipsis; }
+.kx-chip-count {
+  min-width: 1.5em;
+  padding: 2px 6px;
+  border-radius: var(--kx-radius-pill);
+  background: var(--kx-color-bg-muted);
+  color: var(--kx-color-fg-muted);
+  font-size: var(--kx-filter-chip-count-font-size);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.kx-chip[aria-pressed="true"] .kx-chip-count {
+  background: color-mix(in srgb, var(--kx-color-action-fg) 20%, transparent);
+  color: inherit;
+}
+.kx-chip-sr {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* No matches for this option: still focusable so it can be discovered. */
+.kx-chip[aria-disabled="true"] {
+  color: var(--kx-color-fg-disabled);
+  border-style: dashed;
+  background: transparent;
+  cursor: not-allowed;
+}
+.kx-chip[aria-disabled="true"]:hover { border-color: var(--kx-color-border-default); }
+
+.kx-chip-clear {
+  border-color: transparent;
+  background: transparent;
+  color: var(--kx-color-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.kx-chip-clear:hover { color: var(--kx-color-link-hover); }
+.kx-chip-clear[hidden] { display: none; }

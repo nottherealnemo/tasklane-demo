@@ -1,0 +1,31 @@
+/* Going to another page: the old content fades, then the next page's content arrives (.scroll in the styles). The navigation is not part of
+   that, so it stays on top, still and in use: a second click on the way simply goes there instead. The script in the head of each page is the other half. */
+let going = null, fade = null, sent = false, held;
+const stay = () => { fade?.cancel(); going = fade = null; sent = false; };
+export function leave(url) {
+  const to = going = new URL(url, location).href; if (document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) { location.href = to; return; }
+  fade ??= document.querySelector(".scroll").animate({ opacity: 0 }, { duration: 90, fill: "forwards" });
+  fade.finished.then(() => { if (going === to) { sent = true; location.href = to; setTimeout(stay, 3000); } }, () => {}); // if the page never comes, this one is still here
+}
+const href = a => a?.href.replace(/#top$/, ""); // the Overview's link to itself is the other pages' link to it
+const plain = e => !(e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey);
+addEventListener("click", e => {
+  const a = e.target.closest?.("a[href]"); if (!a || !plain(e) || a.target || a.origin !== location.origin) return;
+  if (a.pathname === location.pathname && a.hash) {
+    if (!going) return;
+    const late = sent; stay(); if (late) { stop(); going = a.href; setTimeout(() => { if (going === a.href) going = null; }, 1000); } // the other page may already be on its way in
+    return;
+  }
+  e.preventDefault(); leave(a.href);
+});
+addEventListener("pointerdown", e => held = href(e.target.closest?.(".nav a")) || "", true);
+for (const type of ["pointerup", "pointercancel"]) addEventListener(type, () => held = undefined, true);
+addEventListener("pointerdown", e => { // on the way the press is enough: this page can be gone before the button is let go
+  const a = going && plain(e) && e.target.closest?.(".nav a"); if (a && a.pathname !== location.pathname) leave(a.href);
+});
+addEventListener("pagehide", () => {
+  if (!going) return;
+  const region = document.querySelector(".kx-toast-region:has(.kx-toast-action)")?.cloneNode(true);
+  if (region) { for (const t of [...region.children]) if (t.querySelector(".kx-toast-action") && !("leaving" in t.dataset)) t.style.animation = "none"; else t.remove(); sessionStorage.setItem("tasklane.toasts", region.outerHTML); } // so it is there from the first frame
+  sessionStorage.setItem("tasklane.leaving", JSON.stringify({ to: going, held, links: [...document.querySelectorAll(".nav a")].map(a => { const r = a.getBoundingClientRect(); return [href(a), r.left, r.top, r.right, r.bottom]; }) }));
+});

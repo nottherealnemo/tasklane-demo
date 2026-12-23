@@ -1,0 +1,158 @@
+/* Kinetic — Data Table */
+.kx-table-wrap {
+  /* Containing block for .kx-visually-hidden headers, so they scroll with
+     the table instead of widening the page on narrow screens. */
+  position: relative;
+  width: 100%;
+  overflow-x: auto;
+  border: var(--kx-table-border-width) solid var(--kx-color-border-default);
+  border-radius: var(--kx-table-radius);
+  background: var(--kx-color-bg-elevated);
+  -webkit-overflow-scrolling: touch;
+}
+
+.kx-table {
+  width: 100%;
+  min-width: 480px;
+  border-collapse: collapse;
+  font-family: inherit;
+  color: var(--kx-color-fg-default);
+}
+
+.kx-table caption {
+  text-align: left;
+  padding: var(--kx-table-cell-paddingY) var(--kx-table-cell-paddingX);
+  color: var(--kx-color-fg-muted);
+  font-size: var(--kx-font-size-body-sm);
+}
+
+.kx-table thead th {
+  text-align: left;
+  padding: var(--kx-table-cell-paddingY) var(--kx-table-cell-paddingX);
+  background: var(--kx-table-head-background);
+  color: var(--kx-color-fg-muted);
+  font-size: var(--kx-table-head-font-size);
+  font-weight: var(--kx-table-head-font-weight);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-bottom: var(--kx-table-border-width) solid var(--kx-color-border-default);
+  white-space: nowrap;
+}
+
+.kx-table tbody th,
+.kx-table tbody td {
+  padding: var(--kx-table-cell-paddingY) var(--kx-table-cell-paddingX);
+  font-size: var(--kx-table-body-font-size);
+  border-bottom: 1px solid var(--kx-color-border-default);
+  vertical-align: middle;
+  min-height: var(--kx-table-row-minHeight);
+}
+.kx-table tbody tr:last-child th,
+.kx-table tbody tr:last-child td { border-bottom: none; }
+
+.kx-table tbody th { font-weight: var(--kx-font-weight-medium); text-align: left; }
+
+.kx-table tbody tr:nth-child(even) { background: var(--kx-table-row-alternate); }
+.kx-table tbody tr:hover { background: var(--kx-color-bg-subtle); }
+
+.kx-table[data-density="compact"] thead th,
+.kx-table[data-density="compact"] tbody th,
+.kx-table[data-density="compact"] tbody td {
+  padding: var(--kx-space-2) var(--kx-table-cell-paddingX);
+}
+
+.kx-table-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kx-space-1);
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.kx-table-sort:focus-visible {
+  outline: none;
+  box-shadow: var(--kx-shadow-focus);
+  border-radius: var(--kx-radius-sm);
+}
+.kx-table-sort::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><path d='M2 4l3-3 3 3M2 6l3 3 3-3' fill='none' stroke='black' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/></svg>") center / contain no-repeat;
+          mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><path d='M2 4l3-3 3 3M2 6l3 3 3-3' fill='none' stroke='black' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/></svg>") center / contain no-repeat;
+  opacity: 0.6;
+}
+.kx-table th[aria-sort="ascending"] .kx-table-sort::after {
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><path d='M2 6l3-3 3 3' fill='none' stroke='black' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/></svg>") center / contain no-repeat;
+          mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><path d='M2 6l3-3 3 3' fill='none' stroke='black' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/></svg>") center / contain no-repeat;
+  opacity: 1;
+  color: var(--kx-color-fg-default);
+}
+.kx-table th[aria-sort="descending"] .kx-table-sort::after {
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><path d='M2 4l3 3 3-3' fill='none' stroke='black' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/></svg>") center / contain no-repeat;
+          mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><path d='M2 4l3 3 3-3' fill='none' stroke='black' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/></svg>") center / contain no-repeat;
+  opacity: 1;
+  color: var(--kx-color-fg-default);
+}
+
+.kx-table-actions-head { width: 1%; }
+.kx-table-rowactions {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+/* ---- Optional behaviour (table.js): selection, hidden columns, message rows ---- */
+.kx-table th[hidden], .kx-table td[hidden] { display: none; }
+
+.kx-table .kx-table-select-head,
+.kx-table .kx-table-select-cell { width: 1%; padding-inline-end: 0; }
+.kx-table-select-head .kx-check,
+.kx-table-select-cell .kx-check { display: inline-flex; vertical-align: middle; }
+@media (pointer: coarse) {
+  /* A finger-sized target around the small box. */
+  .kx-table-select-head .kx-check,
+  .kx-table-select-cell .kx-check { min-width: 44px; min-height: 44px; justify-content: center; margin: -12px 0 -12px -12px; }
+}
+.kx-table tbody tr[data-selected] { background: var(--kx-color-bg-muted); }
+
+.kx-table tbody tr.kx-table-message:hover { background: transparent; }
+.kx-table tbody tr.kx-table-message > td {
+  padding-block: var(--kx-table-message-paddingY);
+  text-align: center;
+  color: var(--kx-color-fg-muted);
+  white-space: normal;
+}
+
+/* While new rows load, the old ones stay in place but dim (no layout jump). */
+.kx-table-wrap[aria-busy="true"] tbody { opacity: 0.5; transition: opacity var(--kx-duration-fast) var(--kx-easing-standard); }
+.kx-table-wrap[aria-busy="true"] { cursor: progress; }
+
+/* "3 selected · Select all 26" — sits above the table, next to bulk actions. */
+.kx-table-selection {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kx-space-2);
+  min-height: var(--kx-button-height-sm);
+  font-family: var(--kx-font-family-sans);
+  font-size: var(--kx-font-size-body-sm);
+  color: var(--kx-color-fg-muted);
+}
+.kx-table-selection:not([data-scope="none"]) .kx-table-selection-text { color: var(--kx-color-fg-default); font-weight: var(--kx-font-weight-medium); }
+.kx-table-selection-scope[hidden] { display: none; }
+
+.kx-visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0);
+  white-space: nowrap; border: 0;
+}

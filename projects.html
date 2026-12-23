@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+<script>{ const t = localStorage.getItem("tasklane.theme"); if (t) document.documentElement.dataset.theme = t; }
+/* The content waits, unseen, until its own script has drawn it. A new page also takes a moment to be laid out, and a click made then, or
+   pressed on the old page and let go on this one, would be lost. The navigation keeps its place from page to page, so tasklane/leave.js
+   says where its links were and such a click still counts. Written into the page, as a file would come too late. */
+{
+  const root = document.documentElement, KEY = "tasklane.leaving", RAIL = "tasklane.rail";
+  let { to, links = [], held } = JSON.parse(sessionStorage.getItem(KEY)) || {}, pressed = null, passing = false, taken = false; // held: the link still pressed on the old page, or "" for a press elsewhere
+  const rail = sessionStorage.getItem(RAIL), start = performance.now(); sessionStorage.removeItem(KEY);
+  const early = () => links.length && "arriving" in root.dataset; // nothing of this page counts before it is styled and drawn: what is under the pointer then is not where it will be
+  const at = e => !early() ? e.target.closest?.(".nav a")?.href.replace(/#top$/, "") : links.find(([, left, top, right, bottom]) => e.clientX >= left && e.clientX <= right && e.clientY >= top && e.clientY <= bottom)?.[0];
+  const go = url => {
+    const here = location.href.split("#")[0], same = url.split("#")[0] === here;
+    if (same && !passing) { if (url !== here) location.replace(url); return; }
+    passing = url; root.dataset.arriving = "";
+    location.replace(url); // this page was only on the way, so Back does not stop here
+    if (same && url !== here) location.reload(); // back to a part of this page: that alone does not stop the page on its way in
+    setTimeout(() => { passing = false; delete root.dataset.arriving; }, 3000); // if that page never comes
+  };
+  root.dataset.arriving = ""; addEventListener("DOMContentLoaded", () => { if (!passing) delete root.dataset.arriving; });
+  addEventListener("pagehide", () => { // the page after this one needs the same help, but is not sent on to the same place twice
+    if (!passing) return;
+    sessionStorage.setItem(KEY, JSON.stringify({ to: passing === to ? undefined : passing, held, links })); if (rail) sessionStorage.setItem(RAIL, rail);
+  });
+  if (to && to !== location.href && performance.getEntriesByType("navigation")[0].type === "navigate") go(to); // clicked last, but too late for the old page to go there
+  addEventListener("pointerdown", e => { pressed = e.target.closest?.("a"); held = at(e) || ""; }, true);
+  addEventListener("pointerup", e => {
+    const from = held; held = undefined; taken = false; // each release answers for its own click only
+    if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    taken = early(); if (!taken && (performance.now() - start > 1000 || pressed && pressed === e.target.closest?.("a"))) return; // the last: a whole click, on this page
+    const link = at(e); if (link && (from ?? link) === link) go(link); // not a drag from somewhere else that ends on it
+  }, true);
+  addEventListener("pointercancel", () => held = undefined, true);
+  addEventListener("click", e => { if (taken && e.detail) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); // detail: not from a key
+}
+</script>
+<link rel="expect" href="#dlg" blocking="render" />
+<title>Projects · Tasklane, a Kinetic example</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23141414'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./dist/tokens.css" />
+<link rel="stylesheet" href="./components/button/button.css" />
+<link rel="stylesheet" href="./components/avatar/avatar.css" />
+<link rel="stylesheet" href="./components/checkbox/checkbox.css" />
+<link rel="stylesheet" href="./components/breadcrumb/breadcrumb.css" />
+<link rel="stylesheet" href="./components/progress/progress.css" />
+<link rel="stylesheet" href="./components/dialog/dialog.css" />
+<link rel="stylesheet" href="./components/field/field.css" />
+<link rel="stylesheet" href="./components/input/input.css" />
+<link rel="stylesheet" href="./components/textarea/textarea.css" />
+<link rel="stylesheet" href="./components/select/select.css" />
+<link rel="stylesheet" href="./components/dropdown-menu/dropdown-menu.css" />
+<link rel="stylesheet" href="./components/table/table.css" />
+<link rel="stylesheet" href="./components/empty-state/empty-state.css" />
+<link rel="stylesheet" href="./components/toast/toast.css" />
+<link rel="stylesheet" href="./components/popover/popover.css" />
+<link rel="stylesheet" href="./components/sheet/sheet.css" />
+<link rel="stylesheet" href="tasklane/shell.css" />
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side" aria-label="Workspace navigation">
+    <a class="brand" href="./"><span class="brand-mark"><svg class="i" data-lucide="list-checks" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg></span><span class="brand-text">Tasklane</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="./" aria-label="Overview"><svg class="i" data-lucide="house" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Overview</span></a>
+      <a href="my-tasks.html" aria-label="My tasks"><svg class="i" data-lucide="square-check-big" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 10.656V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.344"/><path d="m9 11 3 3L22 4"/></svg><span>My tasks</span></a>
+      <a href="projects.html" aria-current="page" aria-label="Projects"><svg class="i" data-lucide="folder" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span>Projects</span></a>
+      <a href="./#status" aria-label="Status"><svg class="i" data-lucide="chart-column" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><span>Status</span></a>
+      <a href="./#recent" aria-label="Activity"><svg class="i" data-lucide="message-square" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></svg><span>Activity</span></a>
+    </nav>
+    <div class="me"><div class="kx-menu account" data-kx-menu><button class="kx-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="acc-side" aria-label="Account, Mai Nguyen"><span class="kx-avatar" data-me="initial" aria-hidden="true">M</span><span class="me-text"><span class="line"><b data-me="name">Mai Nguyen</b></span><span class="role line" data-me="role">Product designer</span></span></button>
+            <ul class="kx-menu-list" id="acc-side" role="menu" aria-label="Account" hidden>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitem">Edit profile</button></li>
+              <li class="kx-menu-separator" role="separator"></li>
+              <li class="group" role="none">Theme</li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-choice="system">Match system</button></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="light">Light</button></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="dark">Dark</button></li>
+            </ul></div></div>
+  </aside>
+  <script>if (sessionStorage.getItem("tasklane.rail")) { document.getElementById("side").dataset.open = sessionStorage.getItem("tasklane.rail"); sessionStorage.removeItem("tasklane.rail"); }
+  if (sessionStorage.getItem("tasklane.toasts")) { document.body.insertAdjacentHTML("beforeend", sessionStorage.getItem("tasklane.toasts")); sessionStorage.removeItem("tasklane.toasts"); } // a toast on its way here is in the first picture; undo.js makes it work</script>
+
+  <main class="main">
+    <div class="scroll">
+      <p class="sr" role="status" id="status-text"></p>
+      <header class="topbar" id="top">
+        <nav class="kx-breadcrumb" aria-label="Breadcrumb"><ol><li><a href="./">Tasklane</a></li><li><span aria-current="page">Projects</span></li></ol></nav>
+        <div class="top-end">
+          <label class="search"><svg class="i" data-lucide="search" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><span class="sr">Search projects and their tasks</span><input id="q" type="search" placeholder="Search projects…" autocomplete="off" /><span class="keycap" aria-hidden="true">/</span></label><span class="sr" id="search-help">Filters projects and their tasks as you type. Press slash or Control K to jump here, Escape to clear.</span>
+          <div class="kx-popover-wrap" data-align="end"><button class="kx-btn kx-popover-trigger" data-intent="ghost" data-icon type="button" id="bell" aria-haspopup="dialog" aria-expanded="false" aria-controls="notes" aria-label="Notifications, 2 new"><svg class="i" data-lucide="bell" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><span class="ping" id="ping"></span></button>
+            <div class="kx-popover notes" id="notes" role="dialog" aria-labelledby="notes-t" hidden>
+              <div class="notes-head"><h2 class="kx-popover-title" id="notes-t">Notifications</h2><button class="kx-btn" data-intent="ghost" type="button" id="read-all">Mark all read</button></div>
+              <ul id="note-list"></ul>
+            </div></div>
+          <div class="kx-menu account" data-kx-menu data-align="end"><button class="kx-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="acc-top" aria-label="Account, Mai Nguyen"><span class="kx-avatar" data-size="sm" data-me="initial" aria-hidden="true">M</span></button>
+            <ul class="kx-menu-list" id="acc-top" role="menu" aria-label="Account" hidden>
+              <li class="who" role="none"><p><b data-me="name">Mai Nguyen</b></p><p class="role" data-me="role">Product designer</p></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitem">Edit profile</button></li>
+              <li class="kx-menu-separator" role="separator"></li>
+              <li class="group" role="none">Theme</li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-choice="system">Match system</button></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="light">Light</button></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="dark">Dark</button></li>
+            </ul></div>
+        </div>
+      </header>
+
+      <div class="head">
+        <div>
+          <h1 id="page-title" tabindex="-1">Projects</h1>
+          <p class="sub" id="summary"></p>
+        </div>
+        <div class="head-actions"><button class="kx-btn" data-intent="primary" type="button" id="new-task"><svg class="i" data-lucide="plus" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Create task</button></div>
+      </div>
+
+      <div class="split" id="split">
+        <section class="card projects" aria-label="All projects">
+          <ul id="project-list"></ul>
+          <p class="empty" id="none" hidden>No projects or tasks match your search.</p>
+        </section>
+        <section class="card detail" id="detail" aria-labelledby="project-name">
+          <div class="detail-head">
+            <a class="kx-btn" data-intent="secondary" data-icon id="back" href="projects.html" aria-label="All projects"><svg class="i" data-lucide="arrow-left" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a>
+            <div><h2 id="project-name" tabindex="-1"></h2><p class="sub" id="project-sum"></p></div>
+            <div class="views" role="group" aria-label="Layout" id="layout"><button class="kx-btn" data-intent="ghost" data-icon type="button" data-layout="list" aria-pressed="true" aria-label="List" title="List"><svg class="i" data-lucide="list-checks" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg></button><button class="kx-btn" data-intent="ghost" data-icon type="button" data-layout="board" aria-pressed="false" aria-label="Board" title="Board"><svg class="i" data-lucide="layout-grid" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></button></div>
+          </div>
+          <dl class="facts">
+            <div><dt id="progress-l">Progress</dt><dd><div class="prog"><div class="kx-progress"><div class="kx-progress-track" role="progressbar" aria-labelledby="progress-l" aria-valuemin="0" aria-valuemax="100" id="project-pct"><div class="kx-progress-bar"></div></div></div><span class="num" id="pct-text"></span></div></dd></div>
+            <div><dt>Team</dt><dd id="project-team"></dd></div>
+            <div><dt id="now-l"></dt><dd><a href="./" id="project-now"></a></dd></div>
+          </dl>
+          <table class="kx-table tasks" role="table" aria-labelledby="project-name">
+            <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col"><span class="sr">Completed</span></th><th role="columnheader" scope="col">Task</th><th role="columnheader" scope="col">Assigned to</th><th role="columnheader" scope="col">Status</th><th role="columnheader" scope="col">Due</th></tr></thead>
+          </table>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<dialog id="task-sheet" class="kx-sheet" data-side="right" aria-labelledby="ts-t">
+  <form method="dialog" class="kx-sheet-panel" id="task-form-edit" novalidate>
+    <header class="kx-sheet-header"><h2 class="kx-sheet-title" id="ts-t">Edit task</h2><button class="kx-sheet-close" type="button" aria-label="Close"><svg data-lucide="x" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></header>
+    <div class="kx-sheet-body">
+      <div class="kx-field"><label class="kx-field-label" for="t-title">Title</label><input class="kx-input" name="title" id="t-title" required maxlength="80" autocomplete="off" aria-describedby="e-title" /><span class="kx-field-error" id="e-title" hidden>Give the task a title.</span></div>
+      <div class="row">
+        <div class="kx-field"><label class="kx-field-label" for="t-status">Status</label><select class="kx-select" name="status" id="t-status"></select></div>
+        <div class="kx-field"><label class="kx-field-label" for="t-due">Due date</label><input class="kx-input" name="due" id="t-due" type="date" min="2026-08-01" max="2026-12-31" aria-describedby="e-due" /><span class="kx-field-error" id="e-due" hidden>Choose a due date.</span></div>
+      </div>
+      <div class="row">
+        <div class="kx-field"><label class="kx-field-label" for="t-project">Project</label><select class="kx-select" name="project" id="t-project"></select></div>
+        <div class="kx-field"><label class="kx-field-label" for="t-who">Assigned to</label><select class="kx-select" name="who" id="t-who"></select></div>
+      </div>
+      <div class="kx-field"><label class="kx-field-label" for="t-note">Notes</label><textarea class="kx-textarea" name="note" id="t-note" rows="4" maxlength="500"></textarea></div>
+    </div>
+    <footer class="kx-sheet-footer"><button class="kx-btn" data-intent="ghost" type="button" id="task-cancel">Cancel</button><button class="kx-btn" data-intent="primary" type="submit" value="save">Save</button></footer>
+  </form>
+</dialog>
+
+<dialog id="prof" class="kx-dialog" data-size="sm" aria-labelledby="prof-t" data-close-on-overlay="false">
+  <form method="dialog" class="kx-dialog-panel" id="prof-form" novalidate>
+    <h2 id="prof-t" class="kx-dialog-title">Edit profile</h2>
+    <div class="kx-fieldset">
+      <div class="kx-field"><label class="kx-field-label" for="pr-name">Name</label><input class="kx-input" name="pname" id="pr-name" required maxlength="40" autocomplete="off" aria-describedby="pr-err" /><span class="kx-field-error" id="pr-err" hidden>Enter your name.</span></div>
+      <div class="kx-field"><label class="kx-field-label" for="pr-role">Role</label><input class="kx-input" name="role" id="pr-role" maxlength="40" autocomplete="off" /></div>
+    </div>
+    <footer class="kx-dialog-footer"><button class="kx-btn" data-intent="ghost" type="button" id="prof-cancel">Cancel</button><button class="kx-btn" data-intent="primary" type="submit" value="save">Save</button></footer>
+  </form>
+</dialog>
+
+<dialog id="dlg" class="kx-dialog" data-size="sm" aria-labelledby="dlg-t" data-close-on-overlay="false">
+  <form method="dialog" class="kx-dialog-panel" id="task-form" novalidate>
+    <h2 id="dlg-t" class="kx-dialog-title">Create task</h2>
+    <div class="kx-fieldset">
+      <div class="kx-field">
+        <label class="kx-field-label" for="f-title">Title</label>
+        <input class="kx-input" name="title" id="f-title" required maxlength="80" placeholder="e.g. Review onboarding copy" aria-describedby="f-err" />
+        <span class="kx-field-error" id="f-err" hidden>Give the task a title.</span>
+      </div>
+      <div class="row">
+        <div class="kx-field"><label class="kx-field-label" for="f-project">Project</label><select class="kx-select" name="project" id="f-project"></select></div>
+        <div class="kx-field"><label class="kx-field-label" for="f-due">Due date</label><input class="kx-input" name="due" id="f-due" type="date" value="2026-10-17" min="2026-10-15" max="2026-12-31" /></div>
+      </div>
+    </div>
+    <footer class="kx-dialog-footer"><button class="kx-btn" data-intent="ghost" type="button" id="cancel">Cancel</button><button class="kx-btn" data-intent="primary" type="submit" value="create">Create task</button></footer>
+  </form>
+</dialog>
+
+<script type="module" src="./components/dialog/dialog.js"></script>
+<script type="module" src="./components/dropdown-menu/dropdown-menu.js"></script>
+<script type="module" src="./components/popover/popover.js"></script>
+<script type="module" src="./components/sheet/sheet.js"></script>
+<script type="module">
+import { TODAY, STATUS, PROJECTS, tasks, tasksIn, teamOf, people, avGroup, isDone, isLate, fmt, span, esc } from "./tasklane/data.js";
+import { $, $$, flow, turn, still, matches, searching, search, onRedraw } from "./tasklane/shell.js";
+import { taskList } from "./tasklane/tasks.js";
+
+const FOLDER = `<svg class="i" data-lucide="folder" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>`;
+const slug = p => p.name.toLowerCase().replace(/ /g, "-"), many = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
+const picked = () => PROJECTS.find(p => `#${slug(p)}` === location.hash);
+const inName = p => matches(p.name), hits = t => matches(`${t.title} ${people[t.who][0]}`);
+const visible = () => PROJECTS.filter(p => inName(p) || tasksIn(p).some(hits));
+const current = () => { const list = visible(), p = picked(); return list.includes(p) || !list.length ? p || PROJECTS[0] : list[0]; }; // the project on show beside the list
+
+const list = taskList({ table: $(".tasks"), third: "who", changed: render, project: () => current().name,
+  created(t) { if (searching()) search(""); if (t.project !== current().name) { location.hash = slug(PROJECTS.find(p => p.name === t.project)); show(); } } });
+function drawList() {
+  const rows = visible(), on = current(), open = tasks.filter(t => !isDone(t)).length, had = document.activeElement?.dataset?.project, from = $("[data-on]")?.offsetTop;
+  $("#summary").textContent = `${many(PROJECTS.length, "project")}, ${many(open, "open task")}.`;
+  $("#project-list").innerHTML = rows.map(p => {
+    const left = tasksIn(p).filter(t => !isDone(t)), late = left.filter(isLate).length;
+    return `<li><a href="#${slug(p)}" data-project="${slug(p)}"${p === on ? " data-on" : ""}${p === picked() ? ' aria-current="true"' : ""}><span class="pic" aria-hidden="true">${FOLDER}</span><b>${p.name}</b><small>${left.length} open${late ? `, ${late} overdue` : ""}</small><div class="prog"><div class="kx-progress" aria-hidden="true"><div class="kx-progress-track" style="--kx-progress-value:${p.pct}"><div class="kx-progress-bar"></div></div></div><span class="num">${p.pct}%<span class="sr"> done</span></span></div></a></li>`;
+  }).join("");
+  $("#none").hidden = rows.length > 0; if (had) $(`[data-project="${had}"]`)?.focus({ preventScroll: true });
+  const to = $("[data-on]"), by = from - to?.offsetTop; if (by && !still()) to.animate([{ transform: `translateY(${by}px)` }, { transform: "none" }], { pseudoElement: "::before", duration: 280, easing: "cubic-bezier(.4,0,.1,1)" }); // the opening slides to the project you choose
+}
+function drawProject() {
+  const p = current(), all = tasksIn(p), shown = inName(p) ? all : all.filter(hits), team = teamOf(p), now = p.bars.find(b => b.to >= TODAY) || p.bars.at(-1);
+  $("#project-name").textContent = p.name; $("#project-sum").textContent = `${many(all.length, "task")}, ${all.filter(t => !isDone(t)).length} open`;
+  $("#project-pct").setAttribute("aria-valuenow", p.pct); $("#project-pct").style.setProperty("--kx-progress-value", p.pct); $("#pct-text").textContent = `${p.pct}%`;
+  $("#project-team").innerHTML = `${avGroup(team)}<span>${team.map(id => esc(people[id][0])).join(", ")}</span>`;
+  $("#now-l").textContent = now.to < TODAY ? "Last scheduled" : now.from <= TODAY ? "Scheduled now" : `Starts ${fmt(now.from)}`; $("#project-now").textContent = `${now.label}, ${span(now.from, now.to)}`; $("#project-now").href = `./#bar-${now.id}`;
+  list.render(STATUS.map(([name, key]) => [name, shown.filter(t => t.status === key), key !== "done" && { status: key, project: p.name }]));
+  const text = searching() ? `${many(visible().length, "project")} and ${many(shown.length, "task")} in ${p.name} match` : ""; if ($("#status-text").textContent !== text) $("#status-text").textContent = text;
+}
+const draw = () => { drawList(); drawProject(); };
+function render(move = flow) { move($("#detail"), draw); }
+
+/* Choosing a project. Beside the list its content turns over in the direction you moved. In one column it slides in over the list, and Back returns to the same place in the list. */
+const scroller = () => { const s = $(".scroll"); return s.scrollHeight > s.clientHeight + 1 && getComputedStyle(s).overflowY === "auto" ? s : document.scrollingElement; };
+let listTop = 0, fromList = false, on = null;
+function show() {
+  const p = picked(), split = $("#split"), oneColumn = getComputedStyle($("#split")).gridTemplateColumns.split(" ").length === 1, was = on; on = p;
+  if (oneColumn && p && !was) listTop = scroller().scrollTop;
+  split.toggleAttribute("data-picked", !!p);
+  const down = PROJECTS.indexOf(current()) - PROJECTS.indexOf(was || PROJECTS[0]);
+  if (oneColumn || !down) draw(); else turn($("#detail"), draw, { by: 14 * Math.sign(down), also: ["#project-name", "#project-sum", "#pct-text", "#project-team", "#now-l", "#project-now"].map($) });
+  document.title = `${p ? p.name : "Projects"} · Tasklane, a Kinetic example`;
+  const slide = (n, x) => { if (!still()) n.animate([{ opacity: 0, transform: `translateX(${x}px)` }, { opacity: 1, transform: "none" }], { duration: 280, easing: "cubic-bezier(.2,0,0,1)" }); };
+  if (!oneColumn) return;
+  if (p) { scroller().scrollTo({ top: 0, behavior: "instant" }); $("#project-name").focus({ preventScroll: true }); slide($("#detail"), 32); }
+  else if (was) { scroller().scrollTo({ top: listTop, behavior: "instant" }); $(`[data-project="${slug(was)}"]`)?.focus({ preventScroll: true }); slide($(".projects"), -32); }
+}
+$("#project-list").addEventListener("click", e => { if (e.target.closest("a")) fromList = true; });
+$("#back").addEventListener("click", e => { e.preventDefault(); if (fromList) history.back(); else { history.replaceState(null, "", location.pathname + location.search); show(); } fromList = false; });
+addEventListener("popstate", () => { if (picked() !== on) show(); });
+onRedraw(render);
+on = picked() || null; $("#split").toggleAttribute("data-picked", !!on); drawList(); drawProject();
+</script>
+</body>
+</html>
