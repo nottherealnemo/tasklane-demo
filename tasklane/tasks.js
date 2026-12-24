@@ -1,61 +1,64 @@
-/* The tasks, as a list or a board, with the edit panel and the Create task dialog. My tasks and Projects both use it.
+/* The tasks, as a list or a board, with the panel a task opens (detail.js) and the Create task dialog. Tasks, My tasks, Projects, Status and the profiles use it.
    A task can be ticked, changed in place (status, project or person, due date), dragged to another column of the board,
-   or opened to edit everything. New ones can be typed straight into a group. Every change can be undone. */
+   or opened to edit everything and comment. New ones can be typed straight into a group. Every change can be undone. */
 import { initMenus } from "../components/dropdown-menu/dropdown-menu.js";
-import { showToast } from "../components/toast/toast.js";
-import { esc, day, iso, fmt, TODAY, STATUS, statusName, ME, people, av, PROJECTS, isDone, isLate, change, addTask, revert } from "./data.js";
+import { statusIcon } from "../components/status-icon/status-icon.js";
+import { esc, day, iso, fmt, TODAY, STATUS, ME, people, PROJECTS, isDone, isLate, change, addTask, revert } from "./data.js";
 import { $, $$, still, flow, turn, openDialog, toast, onReturn, pulse } from "./shell.js";
+import { taskDetail, talkCount, said } from "./detail.js";
+import { name as link, pic, member } from "./people.js";
+import { plainClick } from "./leave.js";
 
 const CHEVRON = `<svg class="i" data-lucide="chevron-down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>`;
 const PLUS = `<svg class="i" data-lucide="plus" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M12 5v14"/></svg>`;
 const dueNote = t => isLate(t) ? `${TODAY - t.due} ${TODAY - t.due === 1 ? "day" : "days"} late` : t.due === TODAY ? "Today" : fmt(t.due, { weekday: "short" });
 const menu = (id, prop, items) => `<div class="kx-menu" data-kx-menu><button class="kx-btn kx-menu-trigger" data-intent="ghost" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="${prop}-${id}"><span></span>${CHEVRON}</button>
   <ul class="kx-menu-list" id="${prop}-${id}" role="menu" hidden>${items.map(([value, html]) => `<li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" data-prop="${prop}" data-value="${value}">${html}</button></li>`).join("")}</ul></div>`;
-const dot = color => `<i class="st-dot" style="background:${color}"></i>`;
 
 /* table: the <table>. third: the property in the third column, "project" or "who". changed: redraws the page (given a movement, with that one).
-   created: brings a new task into view. project: the project a new task starts in. */
-export function taskList({ table, third, changed, created, project = () => PROJECTS[0].name }) {
+   created: brings a new task into view. project: the project a new task starts in. where: also writes each task's project and department under its title, or what where(t) says. */
+export function taskList({ table, third, changed, created, project = () => PROJECTS[0].name, where }) {
   const head = table.tHead, card = table.closest(".card"), rows = new Map(), adders = new Map(); // kept for the life of the page, so focus and half-typed titles survive a redraw
   let board = new URLSearchParams(location.search).get("layout") === "board";
-  const thirds = () => third === "who" ? Object.entries(people).map(([id, [n]]) => [id, esc(n)]) : PROJECTS.map(p => [p.name, p.name]);
+  const thirds = () => third === "who" ? Object.keys(people).map(id => [id, member(id)]) : PROJECTS.map(p => [p.name, p.name]);
 
   function row(t) {
     let tr = rows.get(t.id);
     if (!tr) {
       tr = document.createElement("tr"); tr.dataset.key = `t-${t.id}`; tr.setAttribute("role", "row"); tr.task = t; rows.set(t.id, tr);
       tr.innerHTML = `<td role="cell" class="t-check"><label class="kx-check"><input type="checkbox" class="kx-check-input"><span class="kx-check-box" aria-hidden="true"></span></label></td>
-        <th role="rowheader" scope="row" class="t-name"><button type="button" class="t-open" aria-haspopup="dialog"></button></th>
-        <td role="cell" class="t-third">${menu(t.id, third, thirds())}</td>
-        <td role="cell" class="t-status">${menu(t.id, "status", STATUS.map(([n, k, c]) => [k, dot(c) + n]))}</td>
+        <th role="rowheader" scope="row" class="t-name"><a class="t-open" href="task.html?task=${t.key}" draggable="false"></a><span></span>${where ? "<small></small>" : ""}</th>
+        <td role="cell" class="t-third">${third === "who" ? '<span class="t-who"></span>' : ""}${menu(t.id, third, thirds())}</td>
+        <td role="cell" class="t-status">${menu(t.id, "status", STATUS.map(([n, k]) => [k, statusIcon(k) + n]))}</td>
         <td role="cell" class="t-due"><button class="kx-btn t-when" data-intent="ghost" type="button" aria-haspopup="dialog"><b></b> <small></small></button><input type="date" class="sr" tabindex="-1" aria-hidden="true" min="2026-08-01" max="2026-12-31"></td>`;
       initMenus(tr);
     }
-    const $r = s => tr.querySelector(s), [name, , color] = STATUS.find(s => s[1] === t.status), what = third === "who" ? people[t.who][0] : t.project;
+    const $r = s => tr.querySelector(s), [name] = STATUS.find(s => s[1] === t.status), what = third === "who" ? people[t.who][0] : t.project;
     tr.classList.remove("pulse"); tr.toggleAttribute("data-done", isDone(t)); tr.toggleAttribute("data-late", isLate(t));
     $r(".kx-check-input").checked = isDone(t); $r(".kx-check-input").setAttribute("aria-label", `Completed: ${t.title}`);
-    $r(".t-open").textContent = t.title;
+    $r(".t-open").textContent = t.title; $r(".t-open + span").innerHTML = talkCount(t); if (where) $r(".t-name small").textContent = typeof where === "function" ? where(t) : `${t.project} · ${t.dept}`;
     const set = (cell, label, html, value) => {
       $r(`${cell} .kx-menu-trigger`).setAttribute("aria-label", label); $r(`${cell} .kx-menu-trigger > span`).innerHTML = html; $r(`${cell} .kx-menu-list`).setAttribute("aria-label", label);
       for (const i of tr.querySelectorAll(`${cell} [data-value]`)) i.setAttribute("aria-checked", String(i.dataset.value === value));
     };
-    if (third === "who") $r(`.t-third [data-value="${ME}"]`).textContent = people[ME][0]; // the profile can be renamed
-    set(".t-third", `${third === "who" ? "Assigned to" : "Project"}: ${what}, ${t.title}`, (third === "who" ? av(t.who).replace("<span", '<span aria-hidden="true"') : "") + esc(what), t[third]);
-    set(".t-status", `Status: ${name}, ${t.title}`, dot(color) + name, t.status);
+    if (third === "who") $r(`.t-third [data-value="${ME}"]`).innerHTML = member(ME); // the profile can be changed
+    if (third === "who") $r(".t-who").innerHTML = link(t.who, `${pic(t.who)}<span>${esc(what)}</span>`); // the name leads to the person; the button next to it hands the task over
+    set(".t-third", `${third === "who" ? "Assigned to" : "Project"}: ${what}, ${t.title}`, third === "who" ? "" : esc(what), t[third]);
+    set(".t-status", `Status: ${name}, ${t.title}`, statusIcon(t.status) + name, t.status);
     const note = isDone(t) ? "" : dueNote(t); $r(".t-when b").textContent = fmt(t.due); $r(".t-when small").textContent = note; $r(".t-due input").value = iso(t.due);
     $r(".t-when").setAttribute("aria-label", `Due ${fmt(t.due)}${note && `, ${note}`}, ${t.title}`);
     return tr;
   }
 
-  /* groups: [name, tasks, what a task typed into it starts with]. A board shows its empty columns too: they are places to drop. */
-  const shown = () => [...table.querySelectorAll('tr[data-key^="t-"]')];
+  /* groups: [name, tasks, what a task typed into it starts with, what a card dropped on it gets (without it, the status of that name)]. A board shows its empty columns too: they are places to drop. */
+  const shown = () => [...table.querySelectorAll('tr[data-key^="t-"]')], gives = new Map();
   function render(groups) {
-    const had = document.activeElement;
+    const had = document.activeElement; gives.clear(); for (const [name, , , next] of groups) gives.set(name, next);
     for (const list of table.querySelectorAll("[popover]")) list.removeAttribute("popover"); // moving a row closes its menu's popover
     table.toggleAttribute("data-board", board); for (const b of $$("[data-layout]")) b.setAttribute("aria-pressed", String((b.dataset.layout === "board") === board));
     table.replaceChildren(head, ...groups.filter(([, list]) => board || list.length).map(([name, list, preset]) => {
-      const body = document.createElement("tbody"); body.setAttribute("role", "rowgroup"); body.dataset.group = name; body.preset = preset;
-      body.innerHTML = `<tr role="row" class="group" data-key="g-${name}"><th role="rowheader" scope="rowgroup" colspan="5">${name} <span class="num">${list.length}</span></th></tr>`;
+      const body = document.createElement("tbody"), status = STATUS.find(s => s[0] === name); body.setAttribute("role", "rowgroup"); body.dataset.group = name; body.preset = preset;
+      body.innerHTML = `<tr role="row" class="group" data-key="g-${name}"><th role="rowheader" scope="rowgroup" colspan="5">${status ? statusIcon(status[1]) : ""}${name} <span class="num">${list.length}</span></th></tr>`;
       body.append(...list.map(row)); if (preset) body.append(adder(name, preset)); return body;
     }));
     if (table.contains(had)) had.focus({ preventScroll: true }); // moving a row drops its focus
@@ -82,7 +85,7 @@ export function taskList({ table, third, changed, created, project = () => PROJE
   }
   /* After a change the focus stays where you are working: on the task if it kept its place (or is still in sight on the board), else on the one that took it. */
   function apply(t, next, text, part, { later, follow } = {}) {
-    const was = rows.get(t.id), column = was.parentElement?.dataset.group, cards = col => [...col?.querySelectorAll('tr[data-key^="t-"]') || []], place = (board ? cards(was.parentElement) : shown()).indexOf(was), focus = tr => tr?.querySelector(part) || $("#page-title");
+    const was = row(t), column = was.parentElement?.dataset.group, cards = col => [...col?.querySelectorAll('tr[data-key^="t-"]') || []], place = (board ? cards(was.parentElement) : shown()).indexOf(was), focus = tr => tr?.querySelector(part) || $("#page-title");
     const what = change(t, next); changed();
     const own = rows.get(t.id), col = board && [...table.tBodies].find(b => b.dataset.group === column), list = board ? cards(col) : shown();
     const keep = own.isConnected && (list.indexOf(own) === place || board && (follow || inSight(own)));
@@ -91,9 +94,6 @@ export function taskList({ table, third, changed, created, project = () => PROJE
     toast(text, () => { revert(what); changed(); const tr = rows.get(t.id); land(tr.isConnected ? focus(tr) : $("#page-title")); }, t, what);
   }
   onReturn(({ task }) => { const tr = rows.get(task); if (tr?.isConnected) land(tr.querySelector(".t-open")); });
-  const said = (t, next) => next.who && next.who !== t.who ? `Handed “${t.title}” to ${next.who === ME ? "you" : people[next.who][0]}`
-    : next.status && next.status !== t.status ? next.status === "done" ? `Completed “${t.title}”` : isDone(t) ? `Reopened “${t.title}”` : `“${t.title}” is now ${statusName(next.status)}`
-    : next.project && next.project !== t.project ? `Moved “${t.title}” to ${next.project}` : `“${t.title}” is now due ${fmt(next.due)}`;
   const move = (t, next, part, how) => { if (Object.entries(next).some(([k, v]) => t[k] !== v)) apply(t, next, said(t, next), part, how); };
 
   table.addEventListener("change", e => {
@@ -103,7 +103,7 @@ export function taskList({ table, third, changed, created, project = () => PROJE
   });
   table.addEventListener("kx-menu-select", e => { const { prop, value } = e.detail.item.dataset; move(e.target.closest("tr").task, { [prop]: value }, `.t-${prop === "status" ? prop : "third"} .kx-menu-trigger`); });
   table.addEventListener("click", e => {
-    const tr = e.target.closest("tr"); if (e.target.closest(".t-open")) edit(tr.task); else if (e.target.closest(".t-when")) tr.querySelector(".t-due input").showPicker();
+    const tr = e.target.closest("tr"); if (e.target.closest(".t-open")) { if (plainClick(e)) { e.preventDefault(); open(tr.task); } } else if (e.target.closest(".t-when")) tr.querySelector(".t-due input").showPicker();
   });
   /* An open menu goes above everything, so neither the board's sideways scroll nor the end of the page cuts it off. */
   let openList = null;
@@ -167,8 +167,8 @@ export function taskList({ table, third, changed, created, project = () => PROJE
     if (!drag) return; const { tr, on, from, x, y, timer } = drag, to = on && !cancel && over(x, y); clearTimeout(timer); drag = null;
     if (!on) return; dropped = true; setTimeout(() => dropped = false); for (const b of table.tBodies) b.removeAttribute("data-over");
     const settle = () => { tr.removeAttribute("data-dragging"); tr.style.transform = ""; };
-    const status = to && to !== from && STATUS.find(s => s[0] === to.dataset.group)?.[1];
-    if (status) { landed = settle; move(tr.task, { status }, ".t-open", { follow: true }); } else flow(card, settle);
+    const status = STATUS.find(s => s[0] === to?.dataset.group)?.[1], next = to && to !== from && (gives.get(to.dataset.group) || status && { status });
+    if (next) { landed = settle; move(tr.task, next, ".t-open", { follow: true }); } else flow(card, settle);
   }
   let landed = null; // let go of the card inside the redraw, so it glides from the hand to its place
   table.addEventListener("pointerdown", e => {
@@ -188,34 +188,14 @@ export function taskList({ table, third, changed, created, project = () => PROJE
   table.addEventListener("click", e => { if (dropped) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   addEventListener("keydown", e => { if (e.key === "Escape" && drag?.on) { e.preventDefault(); drop(true); } });
 
-  /* Edit panel: Kinetic Sheet, on the right, or at the bottom on phones */
-  const sheet = $("#task-sheet"), sf = $("#task-form-edit"), fields = ["title", "status", "project", "due", "who", "note"]; let editing = null, landing, saved;
-  sf.status.innerHTML = STATUS.map(([n, k]) => `<option value="${k}">${n}</option>`).join(""); sf.project.innerHTML = PROJECTS.map(p => `<option>${p.name}</option>`).join("");
-  const values = () => Object.fromEntries(fields.map(k => [k, sf[k].value]));
-  const valuesOf = t => ({ ...Object.fromEntries(fields.map(k => [k, t[k]])), due: iso(t.due) });
-  const problem = (k, on) => { $(`#e-${k}`).hidden = !on; if (on) sf[k].setAttribute("aria-invalid", "true"); else sf[k].removeAttribute("aria-invalid"); };
-  function edit(t, draft = valuesOf(t)) {
-    editing = t; saved = false; landing = () => rows.get(t.id)?.isConnected ? rows.get(t.id).querySelector(".t-open") : $("#page-title");
-    sheet.dataset.side = matchMedia("(width < 30em)").matches ? "bottom" : "right";
-    sf.who.innerHTML = Object.entries(people).map(([id, [n]]) => `<option value="${id}">${esc(n)}${id === ME ? " (you)" : ""}</option>`).join("");
-    for (const k of fields) sf[k].value = draft[k]; problem("title"); problem("due");
-    openDialog(sheet, () => landing(), sf.title);
-  }
-  $("#task-cancel").addEventListener("click", () => { saved = true; sheet.close(); });
-  sf.addEventListener("submit", e => {
-    const t = editing, v = values(); v.title = v.title.trim(); v.note = v.note.trim(); const due = day(v.due);
-    problem("title", !v.title); problem("due", Number.isNaN(due));
-    if (!v.title || Number.isNaN(due)) { e.preventDefault(); (v.title ? sf.due : sf.title).focus(); return; }
-    saved = true; if (fields.every(k => v[k] === valuesOf(t)[k])) return;
-    const text = v.who !== t.who || v.status !== t.status ? said({ ...t, title: v.title }, v) : `Saved changes to “${v.title}”`;
-    apply(t, { ...v, due }, text, ".t-open", { later: to => landing = () => to });
-  });
-  sheet.addEventListener("close", () => { // Escape, the close button and the backdrop never lose what was typed
-    const t = editing, draft = values(); if (saved || fields.every(k => draft[k] === valuesOf(t)[k])) return;
-    showToast({ title: `“${t.title}” was closed without saving`, action: { label: "Keep editing", onAction: () => edit(t, draft) } });
-  });
+  const open = taskDetail({ row: t => rows.get(t.id)?.isConnected ? rows.get(t.id).querySelector(".t-open") : $("#page-title"), changed, save: (t, next, text, later) => apply(t, next, text, ".t-open", { later }) });
 
-  /* Create task dialog, as on the Overview */
+  if ($("#new-task")) createDialog(project, (title, projectName, due) => make(title, projectName, due, "todo", () => $("#new-task")).querySelector(".t-open"));
+  return { get board() { return board; }, open, render(groups) { landed?.(); landed = null; render(groups); } };
+}
+
+/* Create task dialog, as on the Overview. project: the one it starts with. make: makes the task and answers what gets the focus. */
+export function createDialog(project, make) {
   const dlg = $("#dlg"), form = $("#task-form"), title = $("#f-title"), err = $("#f-err");
   form.project.innerHTML = PROJECTS.map(p => `<option>${p.name}</option>`).join("");
   let made = null;
@@ -223,7 +203,6 @@ export function taskList({ table, third, changed, created, project = () => PROJE
   $("#cancel").addEventListener("click", () => dlg.close());
   form.addEventListener("submit", e => {
     if (!title.value.trim()) { e.preventDefault(); err.hidden = false; title.setAttribute("aria-invalid", "true"); title.focus(); return; }
-    made = make(title.value.trim(), form.project.value, day(form.due.value) || TODAY, "todo", () => $("#new-task")).querySelector(".t-open");
+    made = make(title.value.trim(), form.project.value, day(form.due.value) || TODAY);
   });
-  return { get board() { return board; }, render(groups) { landed?.(); landed = null; render(groups); } };
 }

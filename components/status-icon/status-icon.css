@@ -1,0 +1,16 @@
+/* Kinetic — Status Icon */
+.kx-status-icon {
+  flex: none;
+  width: var(--kx-status-icon-size);
+  height: var(--kx-status-icon-size);
+  color: var(--kx-color-workflow-todo);
+}
+.kx-status-icon[data-status="progress"] { color: var(--kx-color-workflow-progress); }
+.kx-status-icon[data-status="review"]   { color: var(--kx-color-workflow-review); }
+.kx-status-icon[data-status="done"]     { color: var(--kx-color-workflow-done); }
+
+/* Half full, so it also differs from an empty circle when it is too small to read. */
+.kx-status-icon[data-status="progress"] path { fill: currentColor; }
+
+/* On a filled or switched-off control it takes that control's ink; the shape still tells which one it is. */
+:is([aria-pressed="true"], [aria-disabled="true"]) > .kx-status-icon { color: inherit; }

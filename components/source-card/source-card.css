@@ -1,0 +1,20 @@
+/* Kinetic — Source Card (the tasks, projects and files a reply was based on, as links) */
+.kx-source-list { box-sizing: border-box; width: 100%; margin: 0; padding: 0; overflow: hidden; border: var(--kx-source-card-border-width) solid var(--kx-color-border-default); border-radius: var(--kx-source-card-radius); list-style: none; }
+.kx-source-list > li + li { border-block-start: var(--kx-source-card-border-width) solid var(--kx-color-border-default); }
+.kx-source-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--kx-source-card-gap);
+  padding: var(--kx-source-card-paddingY) var(--kx-source-card-paddingX);
+  color: var(--kx-color-fg-default);
+  font-family: var(--kx-font-family-sans);
+  font-size: var(--kx-source-card-font-size);
+  line-height: 1.4;
+  text-decoration: none;
+}
+.kx-source-card > svg { flex: none; margin-block-start: 2px; color: var(--kx-color-fg-subtle); }
+.kx-source-card-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.kx-source-card-title { font-weight: var(--kx-font-weight-medium); }
+.kx-source-card-meta { color: var(--kx-color-fg-muted); font-size: var(--kx-font-size-caption); }
+@media (hover: hover) { a.kx-source-card:hover { background: var(--kx-color-bg-muted); } a.kx-source-card:hover .kx-source-card-title { text-decoration: underline; text-underline-offset: 3px; } }
+a.kx-source-card:focus-visible { outline: 2px solid var(--kx-color-border-focus); outline-offset: -2px; border-radius: var(--kx-source-card-radius); }

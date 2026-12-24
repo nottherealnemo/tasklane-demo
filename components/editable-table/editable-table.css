@@ -1,0 +1,49 @@
+/* Kinetic — Editable Table (a table whose cells, rows and columns people change themselves) */
+.kx-editable-table { min-width: 0; color: var(--kx-color-fg-default); font-family: var(--kx-font-family-sans); font-size: var(--kx-editable-table-font-size); line-height: var(--kx-font-leading-normal); }
+.kx-editable-table-scroll { position: relative; overflow-x: auto; border: var(--kx-editable-table-border-width) solid var(--kx-color-border-default); border-radius: var(--kx-editable-table-radius); background: var(--kx-color-bg-elevated); scrollbar-width: thin; }
+.kx-editable-table-grid { width: 100%; border-collapse: separate; border-spacing: 0; }
+.kx-editable-table-grid :is(th, td) { padding: 0; text-align: start; font-weight: inherit; vertical-align: top; border-block-end: 1px solid var(--kx-color-border-default); }
+.kx-editable-table-grid tbody tr:last-child > * { border-block-end: 0; }
+.kx-editable-table-grid :is(.kx-editable-table-head, td[data-column], .kx-editable-table-more) { border-inline-start: 1px solid var(--kx-color-border-default); }
+.kx-editable-table-grid thead th { height: var(--kx-editable-table-row-minHeight); vertical-align: middle; background: var(--kx-color-bg-subtle); color: var(--kx-color-fg-muted); font-weight: var(--kx-font-weight-medium); white-space: nowrap; }
+.kx-editable-table-head[data-size="sm"] { min-width: 112px; }
+.kx-editable-table-head[data-size="md"] { min-width: 168px; }
+.kx-editable-table-head[data-size="lg"] { min-width: 280px; width: 50%; }
+.kx-editable-table-grid .kx-editable-table-lead { min-width: 116px; padding: 0 var(--kx-space-3); }
+.kx-editable-table-grid tbody .kx-editable-table-lead { padding-block: var(--kx-space-2); }
+.kx-editable-table-grid .kx-editable-table-more { width: 1%; min-width: var(--kx-editable-table-row-minHeight); }
+
+/* The tick and the row's button stay in sight while the columns scroll. */
+.kx-editable-table-grid .kx-editable-table-tools { position: sticky; inset-inline-start: 0; z-index: 1; width: 1%; background: var(--kx-color-bg-elevated); }
+.kx-editable-table-grid thead .kx-editable-table-tools { background: var(--kx-color-bg-subtle); }
+.kx-editable-table-tools > div { display: flex; align-items: center; min-height: var(--kx-editable-table-row-minHeight); }
+.kx-editable-table-tools .kx-check { justify-content: center; width: var(--kx-editable-table-row-minHeight); height: var(--kx-editable-table-row-minHeight); }
+.kx-editable-table-handle.kx-btn { width: calc(var(--kx-editable-table-row-minHeight) - 8px); height: calc(var(--kx-editable-table-row-minHeight) - 8px); margin-inline-end: 4px; padding: 0; color: var(--kx-color-fg-muted); touch-action: none; }
+.kx-editable-table .kx-editable-table-more .kx-btn { width: 100%; height: var(--kx-editable-table-row-minHeight); padding: 0; border-radius: 0; }
+
+.kx-editable-table-head .kx-menu { display: block; width: 100%; }
+.kx-editable-table-head .kx-menu[hidden] { display: none; }
+.kx-editable-table-head .kx-menu-trigger { justify-content: space-between; width: 100%; height: var(--kx-editable-table-row-minHeight); padding-inline: var(--kx-editable-table-cell-paddingX); border-radius: 0; color: inherit; font-size: inherit; font-weight: inherit; }
+.kx-editable-table-head .kx-menu-trigger span { max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+.kx-editable-table-head .kx-menu-trigger svg { flex: none; width: 14px; height: 14px; }
+@media (hover: hover) { .kx-editable-table-head .kx-menu-trigger svg { opacity: 0; } .kx-editable-table-head:is(:hover, :focus-within) .kx-menu-trigger svg { opacity: 1; } }
+
+.kx-editable-table :is(.kx-editable-table-field, .kx-editable-table-name) { display: block; box-sizing: border-box; width: 100%; min-height: var(--kx-editable-table-row-minHeight); margin: 0; padding: var(--kx-editable-table-cell-paddingY) var(--kx-editable-table-cell-paddingX); border: 0; border-radius: 0; outline: 0; background: none; color: inherit; font: inherit; resize: none; overflow: hidden; field-sizing: content; overflow-wrap: anywhere; }
+.kx-editable-table input:is(.kx-editable-table-field, .kx-editable-table-name) { field-sizing: fixed; }
+.kx-editable-table-name { color: var(--kx-color-fg-default); }
+td[data-type="number"] > .kx-editable-table-field { text-align: end; font-variant-numeric: tabular-nums; }
+@media (hover: hover) { .kx-editable-table-grid tbody td[data-column]:hover { background: var(--kx-color-bg-subtle); } }
+.kx-editable-table :is(.kx-editable-table-field, .kx-editable-table-name):focus { box-shadow: inset 0 0 0 2px var(--kx-color-border-focus); }
+.kx-editable-table-scroll .kx-btn:focus-visible { box-shadow: inset 0 0 0 2px var(--kx-color-border-focus); }
+.kx-editable-table-grid tr[data-selected] > * { background: var(--kx-color-bg-muted); }
+.kx-editable-table-grid tr[data-dragging] > * { background: var(--kx-color-bg-muted); box-shadow: inset 0 1px var(--kx-color-border-focus), inset 0 -1px var(--kx-color-border-focus); }
+.kx-editable-table-foot { margin-block-start: var(--kx-space-2); }
+.kx-editable-table-sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (pointer: coarse) {
+  .kx-editable-table { --kx-editable-table-row-minHeight: 44px; }
+  .kx-editable-table :is(.kx-editable-table-field, .kx-editable-table-name) { font-size: 16px; } /* smaller, and iOS zooms the page into the field */
+  .kx-editable-table-handle.kx-btn { width: 44px; height: 44px; margin-inline-end: 0; }
+  .kx-editable-table .kx-menu-item, .kx-editable-table-foot > .kx-btn { min-height: 44px; }
+}
+@media (forced-colors: active) { .kx-editable-table :is(.kx-editable-table-field, .kx-editable-table-name):focus { outline: 2px solid Highlight; outline-offset: -2px; } }

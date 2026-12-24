@@ -1,7 +1,9 @@
-/* What My tasks and Projects share with the Overview around their content: account, theme, notifications, toasts with Undo,
+/* What the other pages share with the Overview around their content: account, theme, notifications, toasts with Undo,
    search shortcuts, the rail and motion. The Overview still carries its own copy of this. */
 import { showToast } from "../components/toast/toast.js";
-import { ME, people, av, notes, esc, undos, revert, tasks } from "./data.js";
+import { undos, revert, tasks, onMe } from "./data.js";
+import "./account.js";
+import { notices } from "./inbox.js";
 import { leave } from "./leave.js";
 import { offer } from "./undo.js";
 
@@ -68,52 +70,24 @@ export function toast(text, undo, about, what) {
 }
 addEventListener("keydown", e => {
   if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "z" || !undos.length) return;
-  if (e.target.closest?.("input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable]") || $("dialog[open]")) return;
+  if (e.target.closest?.("input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable]") || $("dialog:modal:not(#task-sheet)")) return;
   e.preventDefault(); const last = undos.at(-1); last.dismiss(); last.run();
 });
 
-/* Search. The page says what its field searches. */
-let query = ""; const redraw = [];
+/* Search. The page says what its field searches; the settings have none. */
+const q = $("#q"); let query = ""; const redraw = [];
 export const matches = text => !query || text.toLowerCase().includes(query), searching = () => query;
 export const onRedraw = f => redraw.push(f); // the page's own render, for a search or a new name
-export function search(text) { if (text !== undefined) $("#q").value = text; query = $("#q").value.trim().toLowerCase(); for (const f of redraw) f(); }
-$("#q").addEventListener("input", () => search());
-$("#q").addEventListener("keydown", e => { if (e.key === "Escape" && e.target.value) { e.preventDefault(); search(""); } });
+export function search(text) { if (text !== undefined) q.value = text; query = q.value.trim().toLowerCase(); for (const f of redraw) f(); }
+q?.addEventListener("input", () => search());
+q?.addEventListener("keydown", e => { if (e.key === "Escape" && e.target.value) { e.preventDefault(); search(""); } });
 addEventListener("keydown", e => {
   const typing = e.target.closest?.("input, select, textarea, [contenteditable]");
-  if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" || e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) && !$("dialog[open]")) { e.preventDefault(); $("#q").focus(); $("#q").select(); }
+  if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" || e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) && q && !$("dialog:modal")) { e.preventDefault(); q.focus(); q.select(); }
 });
 
-/* Notifications: what they are about is on the Overview, which opens it. */
-$("#note-list").innerHTML = notes.map((n, i) => `<li><button type="button" data-note="${i}">${av(n.who).replace("<span", '<span aria-hidden="true"')}<span><span>${n.text}</span><small>${n.at}</small></span><span class="dot"><span class="sr">Unread</span></span></button></li>`).join("");
-function renderNotes() {
-  const n = notes.filter(x => x.unread).length; $("#ping").hidden = !n; $("#read-all").hidden = !n;
-  $("#bell").setAttribute("aria-label", `Notifications, ${n ? `${n} new` : "none new"}`);
-  notes.forEach((x, i) => { $(`[data-note="${i}"] .dot`).hidden = !x.unread; });
-}
-$("#read-all").addEventListener("click", () => { for (const n of notes) n.unread = false; renderNotes(); $("[data-note]").focus(); });
-$("#note-list").addEventListener("click", e => { const b = e.target.closest("[data-note]"); if (b) leave(`./#note-${b.dataset.note}`); });
-
-/* Account: the same Kinetic Dropdown Menu in the top bar and the sidebar */
-const prof = $("#prof"), prf = $("#prof-form"), prErr = $("#pr-err");
-function renderProfile() {
-  const [name, role] = people[ME];
-  for (const n of $$("[data-me=name]")) n.textContent = name; for (const n of $$("[data-me=role]")) n.textContent = role; for (const n of $$("[data-me=initial]")) n.textContent = name[0];
-  for (const b of $$(".account > button")) b.setAttribute("aria-label", `Account, ${name}`);
-}
-function setTheme(v) {
-  if (v === "system") { delete document.documentElement.dataset.theme; localStorage.removeItem("tasklane.theme"); } else { document.documentElement.dataset.theme = v; localStorage.setItem("tasklane.theme", v); }
-  for (const i of $$("[data-theme-choice]")) i.setAttribute("aria-checked", String(i.dataset.themeChoice === v));
-}
-for (const m of $$(".account")) m.addEventListener("kx-menu-select", e => {
-  const v = e.detail.item.dataset.themeChoice; if (v) { setTheme(v); return; }
-  [prf.pname.value, prf.role.value] = people[ME]; prErr.hidden = true; prf.pname.removeAttribute("aria-invalid"); openDialog(prof, () => m.querySelector("button"), prf.pname);
-});
-$("#prof-cancel").addEventListener("click", () => prof.close());
-prf.addEventListener("submit", e => {
-  const name = prf.pname.value.trim(); if (!name) { e.preventDefault(); prErr.hidden = false; prf.pname.setAttribute("aria-invalid", "true"); prf.pname.focus(); return; }
-  people[ME] = [name, prf.role.value.trim()]; renderProfile(); for (const f of redraw) f(); toast("Profile updated");
-});
+/* Notifications. What a task being due or work starting is about is on the Overview, which shows it. */
+notices(n => leave(`./#note-${n.id}`));
 
 /* iOS never shrinks dvh for its keyboard: tell the sheets how much of the screen is covered. */
 const vv = window.visualViewport;
@@ -137,4 +111,4 @@ for (const type of ["resize", "scroll"]) vv?.addEventListener(type, keyboard);
   else if (side.hasAttribute("data-open")) { hovered = true; addEventListener("pointermove", e => { if (!side.contains(e.target)) open(false); }, { once: true }); }
 }
 
-setTheme(localStorage.getItem("tasklane.theme") || "system"); renderProfile(); renderNotes();
+onMe(() => { for (const f of redraw) f(); });

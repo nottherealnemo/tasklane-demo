@@ -1,0 +1,72 @@
+/* Kinetic — Switch */
+.kx-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kx-switch-gap);
+  font-family: var(--kx-font-family-sans);
+  font-size: var(--kx-font-size-body-sm);
+  color: var(--kx-color-fg-default);
+  cursor: pointer;
+  user-select: none;
+}
+
+.kx-switch-input {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+
+.kx-switch-track {
+  position: relative;
+  width: var(--kx-switch-track-width);
+  height: var(--kx-switch-track-height);
+  flex-shrink: 0;
+  background: var(--kx-color-bg-muted);
+  border: 1px solid var(--kx-color-border-default);
+  border-radius: var(--kx-switch-radius);
+  transition: background var(--kx-duration-fast) var(--kx-easing-standard),
+              border-color var(--kx-duration-fast) var(--kx-easing-standard),
+              box-shadow var(--kx-duration-fast) var(--kx-easing-standard);
+}
+
+.kx-switch-thumb {
+  position: absolute;
+  top: 50%; left: 2px;
+  width: var(--kx-switch-thumb-size);
+  height: var(--kx-switch-thumb-size);
+  background: var(--kx-color-bg-default);
+  border-radius: 50%;
+  box-shadow: var(--kx-shadow-sm);
+  transform: translateY(-50%);
+  transition: transform var(--kx-duration-base) var(--kx-easing-emphasized);
+}
+
+.kx-switch-input:focus-visible + .kx-switch-track {
+  box-shadow: var(--kx-shadow-focus);
+  border-color: var(--kx-color-border-focus);
+}
+
+.kx-switch-input:checked + .kx-switch-track {
+  background: var(--kx-color-action-bg);
+  border-color: var(--kx-color-action-bg);
+}
+.kx-switch-input:checked + .kx-switch-track .kx-switch-thumb {
+  /* Travel distance = track width - thumb size - 2 * inset */
+  transform: translate(calc(var(--kx-switch-track-width) - var(--kx-switch-thumb-size) - 4px), -50%);
+  background: var(--kx-color-action-fg);
+}
+
+.kx-switch-input:disabled + .kx-switch-track {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.kx-switch-input:disabled ~ .kx-switch-label { color: var(--kx-color-fg-disabled); cursor: not-allowed; }
+
+.kx-switch-label { display: inline-flex; flex-direction: column; gap: 2px; }
+.kx-switch-label .kx-field-hint { font-size: var(--kx-font-size-caption); color: var(--kx-color-fg-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .kx-switch-thumb { transition: none; }
+}

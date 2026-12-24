@@ -1,0 +1,22 @@
+/* The Work log page (worklog.html). Sizes are those of shell.css. */
+.kx-editable-table { --kx-editable-table-font-size: 13px; }
+.kx-editable-table-foot > .kx-btn { color: var(--muted); font-weight: 500; }
+.log-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 12px; }
+.log-bar .kx-menu { height: auto; max-width: 100%; }
+.log-bar .kx-menu > .kx-btn { max-width: 100%; background: var(--card); }
+.log-bar .kx-menu > .kx-btn > span { overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
+.log-bar .group { padding: 4px 12px; color: var(--muted); font-size: 12px; }
+.simulated { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; color: var(--muted); font-size: 12px; }
+.kx-badge.state { height: 20px; padding: 0 7px; font-size: 11px; letter-spacing: 0; text-transform: none; }
+.log-state small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; line-height: 1.35; }
+#log { flex: none; }
+.sent { flex: none; margin-top: 28px; }
+.sent h2 { margin: 0; font-size: 14px; font-weight: 600; }
+.sent > p { margin: 3px 0 0; color: var(--muted); }
+.sent ul { margin: 10px 0 0; padding: 0; list-style: none; }
+.sent li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.sent li > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; overflow-wrap: anywhere; }
+.sent li > small { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.sent li > p { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.sent [hidden] { display: none; }
+@media (min-width: 1000px) { .kx-editable-table-grid .kx-editable-table-lead { min-width: 208px; } } /* room for what it was filed as */

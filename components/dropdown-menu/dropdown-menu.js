@@ -15,7 +15,9 @@
  * menuitemradio items are a single choice: choosing one sets aria-checked
  * on it and clears the others in the same list, and opening the menu
  * focuses the checked one.
+ * An older window it would cover is minimized, see window-layers.js.
  */
+import { registerWindow, windowOpened, canOpenWindow } from "../window-layers/window-layers.js";
 const ITEM = "[role='menuitem'], [role='menuitemradio']";
 export function initMenus(root = document) {
   for (const menu of root.querySelectorAll(".kx-menu[data-kx-menu]")) {
@@ -33,12 +35,14 @@ export function initMenus(root = document) {
     const isOpen = () => !list.hidden;
 
     function open(focus = "first") {
+      if (!canOpenWindow(list)) return;
       list.hidden = false;
       trigger.setAttribute("aria-expanded", "true");
       const all = items();
       const checked = all.find((i) => i.getAttribute("aria-checked") === "true");
       if (checked && focus !== "last") checked.focus();
       else if (all.length) (focus === "last" ? all[all.length - 1] : all[0]).focus();
+      windowOpened(list);
     }
 
     function close({ restoreFocus = true } = {}) {
@@ -63,6 +67,7 @@ export function initMenus(root = document) {
       menu.dispatchEvent(new CustomEvent("kx-menu-select", { bubbles: true, detail: { item } }));
     }
 
+    registerWindow(list, () => close({ restoreFocus: list.contains(document.activeElement) }));
     trigger.addEventListener("click", () => (isOpen() ? close() : open()));
     trigger.addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown") { e.preventDefault(); open("first"); }

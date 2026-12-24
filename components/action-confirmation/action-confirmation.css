@@ -1,0 +1,39 @@
+/* Kinetic — Action Confirmation (what will change, and nothing happens before a yes) */
+.kx-action-confirmation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kx-action-confirmation-gap);
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--kx-action-confirmation-padding);
+  border: var(--kx-action-confirmation-border-width) solid var(--kx-color-border-strong);
+  border-radius: var(--kx-action-confirmation-radius);
+  background: var(--kx-color-bg-elevated);
+  color: var(--kx-color-fg-default);
+  font-family: var(--kx-font-family-sans);
+  font-size: var(--kx-action-confirmation-font-size);
+  line-height: var(--kx-font-leading-normal);
+  overflow-wrap: anywhere;
+}
+.kx-action-confirmation:focus { outline: none; }
+.kx-action-confirmation:focus-visible { outline: 2px solid var(--kx-color-border-focus); outline-offset: 2px; }
+.kx-action-confirmation :is(p, dl, dd) { margin: 0; }
+.kx-action-confirmation-title { font-weight: var(--kx-font-weight-semibold); }
+.kx-action-confirmation-body, .kx-action-confirmation-changes dt, .kx-action-confirmation-from { color: var(--kx-color-fg-muted); }
+.kx-action-confirmation-changes { display: flex; flex-direction: column; gap: var(--kx-space-1); }
+.kx-action-confirmation-changes > div { display: grid; grid-template-columns: minmax(64px, 28%) minmax(0, 1fr); gap: var(--kx-space-3); }
+.kx-action-confirmation :is(p, dl)[hidden] { display: none; }
+/* What the person can correct before they agree. */
+.kx-action-confirmation-fields { display: flex; flex-direction: column; gap: var(--kx-space-2); }
+.kx-action-confirmation-fields > label { display: grid; grid-template-columns: minmax(64px, 28%) minmax(0, 1fr); align-items: center; gap: var(--kx-space-3); color: var(--kx-color-fg-muted); }
+.kx-action-confirmation-fields :is(.kx-input, .kx-select) { min-width: 0; text-overflow: ellipsis; }
+.kx-action-confirmation-missing { font-weight: var(--kx-font-weight-medium); }
+.kx-action-confirmation-missing:empty { position: absolute; } /* out of the layout, but still a live region */
+.kx-action-confirmation-actions { display: flex; flex-wrap: wrap; gap: var(--kx-space-2); }
+.kx-action-confirmation-actions > .kx-btn[aria-busy="true"] { opacity: 1; }
+.kx-action-confirmation-result { color: var(--kx-color-fg-muted); }
+.kx-action-confirmation-result:empty { position: absolute; } /* out of the layout, but still a live region */
+.kx-action-confirmation[data-state="done"] > .kx-action-confirmation-result { color: var(--kx-color-fg-default); font-weight: var(--kx-font-weight-medium); }
+.kx-action-confirmation[data-state="failed"] > .kx-action-confirmation-result { color: color-mix(in srgb, var(--kx-color-status-danger-bg) 85%, var(--kx-color-fg-default)); }
+.kx-action-confirmation-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (pointer: coarse) { .kx-action-confirmation-actions > .kx-btn { height: 44px; } }

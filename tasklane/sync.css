@@ -1,0 +1,55 @@
+/* Requests and Sync, on top of shell.css. */
+.state { display: inline-flex; align-items: center; gap: 6px; } .state svg { flex: none; width: 14px; height: 14px; }
+.state svg.i { color: var(--muted); }
+[data-late] { color: var(--bad); font-weight: 600; }
+
+/* Requests: the list and the open one side by side, as in the Inbox. */
+.asks .letter { grid-template-columns: auto minmax(0, 1fr); }
+.asks .letter small { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.asks .letters li:has(.note-open):hover .what > b { text-decoration: underline; text-underline-offset: 3px; }
+.request { height: 100%; padding: 16px; overflow: hidden auto; overflow-wrap: anywhere; scrollbar-width: thin; }
+.request[hidden] { display: none; }
+.card .request h2 { display: block; font-size: 16px; } .request h2:focus-visible { outline-offset: 4px; border-radius: 2px; }
+.request .why { margin: 8px 0 0; max-width: 68ch; white-space: pre-line; }
+.request .reason { margin: 12px 0 0; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--well); }
+.request .hint { margin: 10px 0 0; color: var(--muted); }
+.answers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.request .kx-menu { width: auto; max-width: 100%; height: auto; } .request .kx-menu-trigger { max-width: 100%; } .request .kx-menu-trigger > span { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.request .kx-menu-item { gap: 8px; }
+.request .facts .kx-menu-trigger { padding-inline: 8px; gap: 6px; }
+.request .facts { grid-template-columns: repeat(auto-fit, minmax(min(9.25rem, 100%), 1fr)); margin: 18px 0 0; } .request .facts dd { min-height: var(--h); } .request .facts .person { display: inline-flex; align-items: center; gap: 6px; }
+.request section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.request h3, .needs h3 { margin: 0; font-size: 13px; font-weight: 600; }
+.request .on-task { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 0; } .request .on-task .state { color: var(--muted); }
+.request .feed { margin-top: 4px; } .request .feed li { align-items: start; } .request .quote { margin: 2px 0 0; color: var(--muted); }
+.request .feed a, .request .reason a { text-decoration: none; } .request .hint a, .request .on-task a { text-underline-offset: 3px; }
+@container page (width < 52rem) { .request { height: auto; overflow: visible; } }
+
+/* Sync: what is stuck and who needs help, above everything that happened. The two sit side by side once each keeps 27rem. */
+.needs { flex: none; display: grid; gap: 12px; align-items: start; margin-bottom: 18px; }
+@container page (width >= 56rem) { .needs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.needs h3 { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.needs .more { margin: 4px 0 -4px 22px; }
+.needs .none { margin: 10px 0 0; color: var(--muted); }
+.posts { list-style: none; margin: 0; padding: 0; }
+.posts > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.posts > li:last-child { border-bottom: 0; } .needs .posts > li:last-child { padding-bottom: 0; }
+.posts p { margin: 0; } .posts .text { margin-block: 2px; white-space: pre-line; max-width: 72ch; }
+.posts b { font-weight: 600; } .posts .by .person { text-decoration: none; } .posts .by > a { text-underline-offset: 3px; } .posts small { color: var(--muted); font-size: 12px; }
+.posts .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; color: var(--muted); font-size: 12px; } .posts .meta a, .posts .text a { color: inherit; text-underline-offset: 3px; }
+.posts .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 6px 0 0; }
+.posts .acts .kx-btn[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+.stuck { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; } .stuck svg { width: 14px; height: 14px; } .stuck[data-kind="blocked"] { color: var(--bad); }
+.happened .feed li { align-items: start; } .happened .kx-empty-state { --kx-empty-state-paddingY: 28px; }
+.catch { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.catch .day { flex: 1; } .card .catch .day { margin-top: 0; } section + section > .day, section + section > .catch { margin-top: 16px; }
+.kinds { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.count-left { color: var(--muted); }
+.posts > li[hidden], .needs [hidden] { display: none; }
+.happened .posts > li { grid-template-columns: auto minmax(0, 1fr) auto; }
+.happened ul + ul { border-top: 1px solid var(--line); }
+.kx-dialog .kx-field[hidden] { display: none; }
+/* Departments by their badge (depts.css). */
+.between { line-height: 26px; } .between .dept { vertical-align: middle; } .asks .letter small.between { display: block; }
+.posts .by b { display: inline-block; vertical-align: middle; max-width: 100%; } .posts .meta a.dept { color: var(--text); }
+.posts a.dept, .facts a.dept { position: relative; } @media (pointer: coarse) { :is(.posts, .facts) a.dept::after { content: ""; position: absolute; inset: -11px -2px; } }

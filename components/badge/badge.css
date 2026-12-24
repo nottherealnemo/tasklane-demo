@@ -1,0 +1,22 @@
+/* Kinetic — Badge */
+.kx-badge {
+  display: inline-flex;
+  align-items: center;
+  height: var(--kx-badge-height);
+  padding: var(--kx-badge-paddingY) var(--kx-badge-paddingX);
+  border-radius: var(--kx-badge-radius);
+  font-family: var(--kx-font-family-sans);
+  font-size: var(--kx-badge-font-size);
+  font-weight: var(--kx-badge-font-weight);
+  letter-spacing: var(--kx-font-tracking-wide);
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: var(--kx-color-bg-muted);
+  color: var(--kx-color-fg-default);
+}
+
+.kx-badge[data-tone="accent"]  { background: var(--kx-color-accent-bg);         color: var(--kx-color-accent-fg); }
+.kx-badge[data-tone="success"] { background: var(--kx-color-status-success-bg); color: var(--kx-color-status-success-fg); }
+.kx-badge[data-tone="warning"] { background: var(--kx-color-status-warning-bg); color: var(--kx-color-status-warning-fg); }
+.kx-badge[data-tone="danger"]  { background: var(--kx-color-status-danger-bg);  color: var(--kx-color-status-danger-fg); }
+.kx-badge[data-tone="info"]    { background: var(--kx-color-status-info-bg);    color: var(--kx-color-status-info-fg); }

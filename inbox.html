@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+<script>/* A browser can refuse storage. Then nothing is remembered, but everything works. */
+for (const k of ["localStorage", "sessionStorage"]) try { window[k].length; } catch { Object.defineProperty(window, k, { value: { getItem: () => null, setItem() {}, removeItem() {} } }); }
+{ const t = localStorage.getItem("tasklane.theme"); if (t) document.documentElement.dataset.theme = t; }
+/* The content waits, unseen, until its own script has drawn it. A new page also takes a moment to be laid out, and a click made then, or
+   pressed on the old page and let go on this one, would be lost. The navigation keeps its place from page to page, so tasklane/leave.js
+   says where its links were and such a click still counts. Written into the page, as a file would come too late. */
+{
+  const root = document.documentElement, KEY = "tasklane.leaving", RAIL = "tasklane.rail";
+  let { to, links = [], held } = JSON.parse(sessionStorage.getItem(KEY)) || {}, pressed = null, passing = false, taken = false; // held: the link still pressed on the old page, or "" for a press elsewhere
+  const rail = sessionStorage.getItem(RAIL), start = performance.now(); sessionStorage.removeItem(KEY);
+  const early = () => links.length && "arriving" in root.dataset; // nothing of this page counts before it is styled and drawn: what is under the pointer then is not where it will be
+  const at = e => !early() ? e.target.closest?.(".nav a")?.href.replace(/#top$/, "") : links.find(([, left, top, right, bottom]) => e.clientX >= left && e.clientX <= right && e.clientY >= top && e.clientY <= bottom)?.[0];
+  const go = url => {
+    const here = location.href.split("#")[0], same = url.split("#")[0] === here;
+    if (same && !passing) { if (url !== here) location.replace(url); return; }
+    passing = url; root.dataset.arriving = "";
+    location.replace(url); // this page was only on the way, so Back does not stop here
+    if (same && url !== here) location.reload(); // back to a part of this page: that alone does not stop the page on its way in
+    setTimeout(() => { passing = false; delete root.dataset.arriving; }, 3000); // if that page never comes
+  };
+  root.dataset.arriving = ""; addEventListener("DOMContentLoaded", () => { if (!passing) delete root.dataset.arriving; });
+  addEventListener("pagehide", () => { // the page after this one needs the same help, but is not sent on to the same place twice
+    if (!passing) return;
+    sessionStorage.setItem(KEY, JSON.stringify({ to: passing === to ? undefined : passing, held, links })); if (rail) sessionStorage.setItem(RAIL, rail);
+  });
+  if (to && to !== location.href && performance.getEntriesByType("navigation")[0].type === "navigate") go(to); // clicked last, but too late for the old page to go there
+  addEventListener("pointerdown", e => { pressed = e.target.closest?.("a"); held = at(e) || ""; }, true);
+  addEventListener("pointerup", e => {
+    const from = held; held = undefined; taken = false; // each release answers for its own click only
+    if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    taken = early(); if (!taken && (performance.now() - start > 1000 || pressed && pressed === e.target.closest?.("a"))) return; // the last: a whole click, on this page
+    const link = at(e); if (link && (from ?? link) === link) go(link); // not a drag from somewhere else that ends on it
+  }, true);
+  addEventListener("pointercancel", () => held = undefined, true);
+  addEventListener("click", e => { if (taken && e.detail) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); // detail: not from a key
+}
+</script>
+<link rel="expect" href="#snooze" blocking="render" />
+<title>Inbox · Tasklane, a Kinetic example</title>
+<link rel="preload" href="./dist/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23141414'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./dist/tokens.css" />
+<link rel="stylesheet" href="./components/button/button.css" />
+<link rel="stylesheet" href="./components/avatar/avatar.css" />
+<link rel="stylesheet" href="./components/breadcrumb/breadcrumb.css" />
+<link rel="stylesheet" href="./components/checkbox/checkbox.css" />
+<link rel="stylesheet" href="./components/dialog/dialog.css" />
+<link rel="stylesheet" href="./components/field/field.css" />
+<link rel="stylesheet" href="./components/input/input.css" />
+<link rel="stylesheet" href="./components/select/select.css" />
+<link rel="stylesheet" href="./components/dropdown-menu/dropdown-menu.css" />
+<link rel="stylesheet" href="./components/filter-chip/filter-chip.css" />
+<link rel="stylesheet" href="./components/empty-state/empty-state.css" />
+<link rel="stylesheet" href="./components/toast/toast.css" />
+<link rel="stylesheet" href="./components/popover/popover.css" />
+<link rel="stylesheet" href="./components/hover-card/hover-card.css" />
+<link rel="stylesheet" href="./components/status-icon/status-icon.css" />
+<link rel="stylesheet" href="./components/alert-dialog/alert-dialog.css" />
+<link rel="stylesheet" href="./components/progress/progress.css" />
+<link rel="stylesheet" href="./components/command-palette/command-palette.css" />
+<link rel="stylesheet" href="./components/textarea/textarea.css" />
+<link rel="stylesheet" href="./components/sheet/sheet.css" />
+<link rel="stylesheet" href="./components/emoji-picker/emoji-picker.css" />
+<link rel="stylesheet" href="./components/reactions/reactions.css" />
+<link rel="stylesheet" href="./components/attachment/attachment.css" />
+<link rel="stylesheet" href="./components/image-viewer/image-viewer.css" />
+<link rel="stylesheet" href="./components/link-card/link-card.css" />
+<link rel="stylesheet" href="tasklane/shell.css" />
+<link rel="stylesheet" href="tasklane/detail.css" />
+<link rel="stylesheet" href="tasklane/sync.css" />
+<link rel="stylesheet" href="./components/badge/badge.css" />
+<link rel="stylesheet" href="tasklane/depts.css" />
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side" aria-label="Workspace navigation">
+    <a class="brand" href="./"><span class="brand-mark"><svg class="i" data-lucide="list-checks" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg></span><span class="brand-text">Tasklane</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="./" aria-label="Overview"><svg class="i" data-lucide="house" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Overview</span></a>
+      <a href="inbox.html" aria-current="page" aria-label="Inbox"><svg class="i" data-lucide="inbox" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span>Inbox</span><i class="count num" aria-hidden="true"></i></a>
+      <a href="requests.html" aria-label="Requests"><svg class="i" data-lucide="workflow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg><span>Requests</span></a>
+      <a href="sync.html" aria-label="Sync"><svg class="i" data-lucide="refresh-cw" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg><span>Sync</span></a>
+      <a href="my-tasks.html" aria-label="My tasks"><svg class="i" data-lucide="square-check-big" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 10.656V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.344"/><path d="m9 11 3 3L22 4"/></svg><span>My tasks</span></a>
+      <a href="worklog.html" aria-label="Work log"><svg class="i" data-lucide="clock" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>Work log</span></a>
+      <a href="tasks.html" aria-label="Tasks"><svg class="i" data-lucide="list" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg><span>Tasks</span></a>
+      <a href="projects.html" aria-label="Projects"><svg class="i" data-lucide="folder" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span>Projects</span></a>
+      <a href="departments.html" aria-label="Departments"><svg class="i" data-lucide="building-complex" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/></svg><span>Departments</span></a>
+      <a href="status.html" aria-label="Status"><svg class="i" data-lucide="chart-column" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><span>Status</span></a>
+      <a href="activity.html" aria-label="Activity"><svg class="i" data-lucide="message-square" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></svg><span>Activity</span></a>
+    </nav>
+    <div class="me"><div class="kx-menu account" data-kx-menu><button class="kx-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="acc-side" aria-label="Account, Mai Nguyen"><span class="kx-avatar" data-me="initial" aria-hidden="true">M</span><span class="me-text"><span class="line"><b data-me="name">Mai Nguyen</b></span><span class="role line" data-me="role">Solutions consultant</span></span></button>
+            <ul class="kx-menu-list" id="acc-side" role="menu" aria-label="Account" hidden>
+              <li role="none"><a class="kx-menu-item" role="menuitem" href="profile.html?person=MN">Your profile</a></li>
+              <li role="none"><a class="kx-menu-item" role="menuitem" href="settings.html">Settings</a></li>
+              <li class="kx-menu-separator" role="separator"></li>
+              <li class="group" role="none">Theme</li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-choice="system">Match system</button></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="light">Light</button></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="dark">Dark</button></li>
+            </ul></div></div>
+  </aside>
+  <script>{ // on a phone the tab bar scrolls: it stays where it was on the page before (leave.js), and moves only if this page's own tab would be cut off
+    const nav = document.querySelector(".nav"), on = nav.querySelector("[aria-current]"), was = sessionStorage.getItem("tasklane.tabs"), left = on && on.offsetLeft - nav.offsetLeft, over = on && left + on.offsetWidth - nav.clientWidth;
+    if (was !== null) nav.scrollLeft = was;
+    if (on) nav.scrollLeft = was === null ? (left + over) / 2 : Math.min(left, Math.max(over, nav.scrollLeft));
+  }</script>
+  <script>document.querySelector(".nav .count").textContent = sessionStorage.getItem("tasklane.unread");
+  try { // your own name and photo, from the first frame; account.js does the rest
+    const { v, name, display, role, photo } = JSON.parse(localStorage.getItem("tasklane.me")), put = (what, ...now) => document.querySelector(`.me [data-me=${what}]`).replaceChildren(...now);
+    if (v === 1) { put("name", display || name); put("role", role); if (photo.startsWith("data:image/jpeg;base64,")) put("initial", Object.assign(new Image(), { src: photo, alt: "" })); else put("initial", [...(display || name)][0]); }
+  } catch {}
+  if (sessionStorage.getItem("tasklane.rail")) { document.getElementById("side").dataset.open = sessionStorage.getItem("tasklane.rail"); sessionStorage.removeItem("tasklane.rail"); }
+  if (sessionStorage.getItem("tasklane.toasts")) { document.body.insertAdjacentHTML("beforeend", sessionStorage.getItem("tasklane.toasts")); sessionStorage.removeItem("tasklane.toasts"); } // a toast on its way here is in the first picture; undo.js makes it work</script>
+
+  <main class="main">
+    <div class="scroll">
+      <p class="sr" role="status" id="status-text"></p>
+      <header class="topbar" id="top">
+        <nav class="kx-breadcrumb" aria-label="Breadcrumb"><ol><li><a href="./">Tasklane</a></li><li><span aria-current="page">Inbox</span></li></ol></nav>
+        <div class="top-end">
+          <label class="search"><svg class="i" data-lucide="search" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><span class="sr">Search the inbox</span><input id="q" type="search" placeholder="Search inbox…" autocomplete="off" /><span class="keycap" aria-hidden="true">/</span></label><span class="sr" id="search-help">Filters the inbox as you type. Press slash or Control K to jump here, Escape to clear.</span>
+          <div class="kx-popover-wrap" data-align="end"><button class="kx-btn kx-popover-trigger" data-intent="ghost" data-icon type="button" id="bell" aria-haspopup="dialog" aria-expanded="false" aria-controls="notes" aria-label="Notifications, 2 new"><svg class="i" data-lucide="bell" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><span class="ping" id="ping"></span></button>
+            <div class="kx-popover notes" id="notes" role="dialog" aria-labelledby="notes-t" hidden>
+              <div class="notes-head"><h2 class="kx-popover-title" id="notes-t">Notifications</h2><button class="kx-btn" data-intent="ghost" type="button" id="read-all">Mark all read</button></div>
+              <ul id="note-list"></ul>
+            </div></div>
+          <div class="kx-menu account" data-kx-menu data-align="end"><button class="kx-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="acc-top" aria-label="Account, Mai Nguyen"><span class="kx-avatar" data-size="sm" data-me="initial" aria-hidden="true">M</span></button>
+            <ul class="kx-menu-list" id="acc-top" role="menu" aria-label="Account" hidden>
+              <li class="who" role="none"><p><b data-me="name">Mai Nguyen</b></p><p class="role" data-me="role">Solutions consultant</p></li>
+              <li role="none"><a class="kx-menu-item" role="menuitem" href="profile.html?person=MN">Your profile</a></li>
+              <li role="none"><a class="kx-menu-item" role="menuitem" href="settings.html">Settings</a></li>
+              <li class="kx-menu-separator" role="separator"></li>
+              <li class="group" role="none">Theme</li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-choice="system">Match system</button></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="light">Light</button></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="dark">Dark</button></li>
+            </ul></div>
+        </div>
+      </header>
+
+      <div class="head">
+        <div>
+          <h1 id="page-title" tabindex="-1">Inbox</h1>
+          <p class="sub" id="summary"></p>
+        </div>
+        <div class="head-actions"><button class="kx-btn" data-intent="secondary" type="button" id="all-read">Mark all as read</button></div>
+      </div>
+
+      <div class="filters" role="group" aria-label="Filters">
+        <div class="kx-chip-group" role="group" aria-label="Kind" data-kx-filter-chips data-overflow="scroll" id="chips">
+          <button type="button" class="kx-chip" aria-pressed="false" data-value="mention"><span class="kx-chip-label">Mentions</span><span class="kx-chip-count"></span></button>
+          <button type="button" class="kx-chip" aria-pressed="false" data-value="reply"><span class="kx-chip-label">Replies</span><span class="kx-chip-count"></span></button>
+          <button type="button" class="kx-chip" aria-pressed="false" data-value="comment"><span class="kx-chip-label">Comments</span><span class="kx-chip-count"></span></button>
+          <button type="button" class="kx-chip" aria-pressed="false" data-value="reaction"><span class="kx-chip-label">Reactions</span><span class="kx-chip-count"></span></button>
+          <button type="button" class="kx-chip" aria-pressed="false" data-value="due"><span class="kx-chip-label">Reminders</span><span class="kx-chip-count"></span></button>
+          <button type="button" class="kx-chip" aria-pressed="false" data-value="request"><span class="kx-chip-label">Requests</span><span class="kx-chip-count"></span></button>
+          <button type="button" class="kx-chip-clear" data-chip-clear>Clear</button>
+        </div>
+        <div class="pickers">
+          <div class="kx-menu" data-kx-menu id="show-dd"><button class="kx-btn kx-menu-trigger" data-intent="secondary" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="show-menu"><span><span class="sr">Show: </span><span id="show-label"></span></span><svg class="i" data-lucide="chevron-down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
+            <ul class="kx-menu-list" role="menu" aria-label="Show" hidden id="show-menu"></ul></div>
+          <div class="kx-menu" data-kx-menu id="project-dd"><button class="kx-btn kx-menu-trigger" data-intent="secondary" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="project-menu"><span><span class="sr">Project: </span><span id="project-label"></span></span><svg class="i" data-lucide="chevron-down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
+            <ul class="kx-menu-list" role="menu" aria-label="Project" hidden id="project-menu"></ul></div>
+          <div class="kx-menu" data-kx-menu data-align="end" id="person-dd"><button class="kx-btn kx-menu-trigger" data-intent="secondary" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="person-menu"><span><span class="sr">From: </span><span id="person-label"></span></span><svg class="i" data-lucide="chevron-down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
+            <ul class="kx-menu-list" role="menu" aria-label="From" hidden id="person-menu"></ul></div>
+        </div>
+      </div>
+
+      <div class="inbox" id="inbox">
+        <section class="card letters" id="list" aria-label="Notifications">
+          <ul id="rows"></ul>
+          <div class="kx-empty-state" id="empty" hidden>
+            <span class="kx-empty-state-icon" aria-hidden="true"><svg class="i" data-lucide="inbox" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span>
+            <h2 class="kx-empty-state-title" id="empty-t"></h2>
+            <p class="kx-empty-state-body" id="empty-b"></p>
+            <div class="kx-empty-state-actions"><button class="kx-btn" data-intent="secondary" type="button" id="clear">Show the whole inbox</button></div>
+          </div>
+        </section>
+        <section class="card reader" aria-labelledby="pane-t">
+          <div class="reader-bar" id="bar" hidden></div>
+          <div id="pane"><div id="reminder" hidden></div><div class="request" id="request" hidden></div></div>
+          <div class="kx-empty-state" id="none">
+            <span class="kx-empty-state-icon" aria-hidden="true"><svg class="i" data-lucide="mail-open" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0l8 6Z"/><path d="m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10"/></svg></span>
+            <h2 class="kx-empty-state-title">Nothing opened</h2>
+            <p class="kx-empty-state-body">Choose a notification to read it here, with its task.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<dialog id="snooze" class="kx-dialog" data-size="sm" aria-labelledby="sn-t">
+  <form method="dialog" class="kx-dialog-panel" id="snooze-form" novalidate>
+    <h2 id="sn-t" class="kx-dialog-title">Snooze until</h2>
+    <div class="kx-fieldset">
+      <div class="row">
+        <div class="kx-field"><label class="kx-field-label" for="sn-day">Date</label><input class="kx-input" name="day" id="sn-day" type="date" min="2026-10-15" max="2027-10-15" required aria-describedby="sn-err" /></div>
+        <div class="kx-field"><label class="kx-field-label" for="sn-time">Time</label><input class="kx-input" name="time" id="sn-time" type="time" required aria-describedby="sn-err" /></div>
+      </div>
+      <span class="kx-field-error" id="sn-err" hidden>Choose a date and time that are still to come.</span>
+    </div>
+    <footer class="kx-dialog-footer"><button class="kx-btn" data-intent="ghost" type="button" id="sn-cancel">Cancel</button><button class="kx-btn" data-intent="primary" type="submit" value="snooze">Snooze</button></footer>
+  </form>
+</dialog>
+
+<script type="module" src="./components/dialog/dialog.js"></script>
+<script type="module" src="./components/dropdown-menu/dropdown-menu.js"></script>
+<script type="module" src="./components/popover/popover.js"></script>
+<script type="module" src="./components/filter-chip/filter-chip.js"></script>
+<script type="module">
+import { setChips } from "./components/filter-chip/filter-chip.js";
+import { initMenus } from "./components/dropdown-menu/dropdown-menu.js";
+import { ME, me, TODAY, PROJECTS, NOTES, people, tasks, inbox, isHere, when, markRead, settle, moment, momentOf, change, revert, esc, day, iso, fmt, span, onTalk } from "./tasklane/data.js";
+import { $, $$, still, flow, matches, searching, search, onRedraw, onReturn, openDialog, toast } from "./tasklane/shell.js";
+import { windowOpened } from "./components/window-layers/window-layers.js";
+import { taskDetail, place } from "./tasklane/detail.js";
+import { excerpt, line, called, onNotice } from "./tasklane/inbox.js";
+import { names, pic, taskPage, member } from "./tasklane/people.js";
+import { plain } from "./tasklane/rich.js";
+import { request, dealOf, taskOf as taskAsked } from "./tasklane/requests.js";
+import { requestView } from "./tasklane/request-view.js";
+
+const BACK = `<svg class="i" data-lucide="arrow-left" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>`;
+const UNREAD = `<svg class="i" data-lucide="mail" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>`;
+const READ = `<svg class="i" data-lucide="mail-open" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0l8 6Z"/><path d="m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10"/></svg>`;
+const CLOCK = `<svg class="i" data-lucide="clock" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>`;
+const ARCHIVE = `<svg class="i" data-lucide="archive" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>`;
+const RESTORE = `<svg class="i" data-lucide="archive-arrow-up" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h2"/><path d="M20 8v11a2 2 0 0 1-2 2h-2"/><path d="m9 15 3-3 3 3"/><path d="M12 12v9"/></svg>`;
+const CLOSE = `<svg class="i" data-lucide="x" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
+const FULL = `<svg class="i" data-lucide="maximize-2" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>`;
+const SHOW = [["inbox", "Inbox"], ["unread", "Unread"], ["snoozed", "Snoozed"], ["archived", "Archived"]];
+
+/* The filters live in the address, as on My tasks; the open notification is its #note- part, so the browser's Back closes it. */
+const at = new URLSearchParams(location.search), slug = s => s.toLowerCase().replace(/ /g, "-");
+let kind = (at.get("kind") || "").split(",").filter(k => NOTES.some(s => s[1] === k)), show = SHOW.some(s => s[0] === at.get("show")) ? at.get("show") : "inbox";
+let project = PROJECTS.find(p => slug(p.name) === at.get("project"))?.name || "", person = people[at.get("from")] ? at.get("from") : "", opened = null, viaList = false;
+const query = () => { const q = Object.entries({ show: show === "inbox" ? "" : show, kind: kind.join(","), project: project && slug(project), from: person }).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`).join("&"); return location.pathname + (q && `?${q}`); };
+const remember = () => { if (opened && location.hash && location.hash !== `#note-${opened}`) return; history.replaceState(history.state, "", query() + (opened ? `#note-${opened}` : "")); }; // not while another one was just chosen
+
+const note = id => inbox().find(n => n.id === id), taskOf = n => tasks.find(t => t.id === n.task), barOf = n => PROJECTS.flatMap(p => p.bars).find(b => b.id === n.bar);
+const projectOf = n => { const r = n.request && request(n.request); return r ? taskAsked(r)?.project || dealOf(r)?.project || "" : taskOf(n)?.project || barOf(n).project.name; };
+const VIEW = { inbox: isHere, unread: n => isHere(n) && (n.unread || n.id === opened), snoozed: n => n.until && !n.archived, archived: n => n.archived }; // the open one stays in its place once it is read
+const found = () => inbox().filter(n => VIEW[show](n) && (!project || projectOf(n) === project) && (!person || n.who === person) && matches(`${n.text.replace(/<[^>]+>/g, "")} ${projectOf(n)} ${people[n.who][0]} ${n.body ? plain(n.body) : ""}`));
+const link = id => $(`#rows [data-key="n-${id}"] a`);
+
+/* What can be done with one, in its row for a mouse or the keyboard, and above it once it is open. */
+const LATER = [["1 day", 1], ["3 days", 3], ["5 days", 5], ["1 week", 7], ["2 weeks", 14]];
+const act = (name, label, icon) => `<button class="kx-btn" data-intent="ghost" data-icon type="button" data-act="${name}" title="${label}" aria-label="${label}">${icon}</button>`;
+const acts = (n, where) => `${n.unread ? act("read", "Mark as read", READ) : act("unread", "Mark as unread", UNREAD)}<div class="kx-menu" data-kx-menu><button class="kx-btn kx-menu-trigger" data-intent="ghost" data-icon type="button" data-act="snooze" title="Snooze" aria-label="Snooze" aria-haspopup="menu" aria-expanded="false" aria-controls="${where}-${n.id}">${CLOCK}</button><ul class="kx-menu-list later" id="${where}-${n.id}" role="menu" aria-label="Snooze" hidden>${
+  n.until ? `<li role="none"><button class="kx-menu-item" type="button" role="menuitem" data-days="0">End snooze</button></li>` : ""}${LATER.map(([name, days]) => `<li role="none"><button class="kx-menu-item" type="button" role="menuitem" data-days="${days}">${name}<small>${fmt(TODAY + days)}</small></button></li>`).join("")}<li role="none"><button class="kx-menu-item" type="button" role="menuitem" data-days="">Custom…</button></li></ul></div>${n.archived ? act("restore", "Move to inbox", RESTORE) : act("archive", "Archive", ARCHIVE)}`;
+const row = n => `<li data-key="n-${n.id}"${n.unread ? " data-unread" : ""}><a class="note-open" href="#note-${n.id}" aria-label="${called(n)}"${n.id === opened ? ' aria-current="true"' : ""}></a><div class="letter">${pic(n.who)}<div class="what"><span>${line(n)}</span>${excerpt(n)}<small>${n.until ? `Snoozed until ${moment(n.until)}` : when(n)}</small></div><span class="dot"${n.unread ? "" : " hidden"}></span></div><div class="row-acts" data-id="${n.id}">${acts(n, "row")}</div></li>`;
+function draw() {
+  const all = found(), shown = all.filter(n => !kind.length || kind.includes(n.kind)), every = inbox(), fresh = every.filter(n => isHere(n) && n.unread).length, later = every.filter(VIEW.snoozed).length;
+  $("#summary").textContent = `${fresh ? `${fresh} unread` : "Everything is read"}${later ? `, ${later} snoozed` : ""}.`; $("#all-read").setAttribute("aria-disabled", String(!fresh));
+  for (const chip of $$("#chips .kx-chip")) {
+    const n = all.filter(f => f.kind === chip.dataset.value).length;
+    chip.querySelector(".kx-chip-count").innerHTML = `${n}<span class="kx-chip-sr"> notifications</span>`; if (!n && !kind.includes(chip.dataset.value)) chip.setAttribute("aria-disabled", "true"); else chip.removeAttribute("aria-disabled");
+  }
+  $("#show-label").textContent = SHOW.find(s => s[0] === show)[1]; $("#project-label").textContent = project || "All projects"; $("#person-label").textContent = person ? people[person][0] : "Everyone"; $(`#person-menu [data-person="${ME}"]`).innerHTML = member(ME);
+  for (const [id, value] of [["show", show], ["project", project], ["person", person]]) for (const i of $$(`#${id}-menu [data-${id}]`)) i.setAttribute("aria-checked", String(i.dataset[id] === value));
+  const had = document.activeElement.closest?.("#rows li"), what = had && (document.activeElement.dataset.act || "a"), rows = $("#rows"), y = rows.scrollTop;
+  rows.innerHTML = shown.map(row).join(""); rows.scrollTop = y; initMenus(rows);
+  if (had) rows.querySelector(`[data-key="${had.dataset.key}"]`)?.querySelector(what === "a" ? "a" : `[data-act="${what}"], a`)?.focus({ preventScroll: true });
+  $("#empty").hidden = shown.length > 0; const silent = NOTES.every(([, k]) => me.off.includes(k)), filtered = kind.length || project || person || searching();
+  $("#empty-t").textContent = filtered ? "No notifications match" : { inbox: silent ? "Notifications are turned off" : "Your inbox is empty", unread: "You’re all caught up", snoozed: "Nothing is snoozed", archived: "Nothing is archived" }[show];
+  $("#empty-b").textContent = filtered ? "Try another search, or clear the filters." : { inbox: silent ? "You turned every kind off. Turn some on again in your settings." : "Mentions, replies, comments and reactions on your tasks arrive here.", unread: "Everything in your inbox is read.", snoozed: "What you snooze waits here and comes back at the time you chose.", archived: "What you archive is kept here." }[show];
+  $("#clear").parentElement.hidden = !filtered && show === "inbox";
+  bar(); const text = `${shown.length} ${shown.length === 1 ? "notification" : "notifications"} shown`; if ($("#status-text").textContent !== text) $("#status-text").textContent = text;
+}
+function render() { flow($("#list"), draw); remember(); }
+function clear() { kind = []; project = person = ""; show = "inbox"; if (searching()) search(""); setChips($("#chips"), []); render(); }
+
+/* The open notification: its task, at the comment it is about. Next to the list, or in its place where there is no room for both. */
+const box = $("#inbox"), sheet = () => $("#task-sheet"), narrow = () => getComputedStyle($("#rows").parentElement).display === "none";
+let barred = "";
+function bar() {
+  const n = opened && note(opened), b = $("#bar"); b.hidden = !n; if (!n) { barred = ""; return; }
+  const now = JSON.stringify([n.id, n.unread, n.until, n.archived]); if (now === barred) return; barred = now; // so an open menu in it is left alone
+  const had = b.contains(document.activeElement) && document.activeElement.dataset.act; b.dataset.id = n.id;
+  b.innerHTML = `<button class="kx-btn" data-intent="ghost" data-icon type="button" data-act="back" title="Back to the inbox" aria-label="Back to the inbox">${BACK}</button><h2 id="pane-t" tabindex="-1">${n.task ? "Task details" : n.request ? "Request" : "Reminder"}</h2>${n.until ? `<small>Snoozed until ${moment(n.until)}</small>` : n.archived ? "<small>Archived</small>" : ""}<div>${n.task ? `<a class="kx-btn" data-intent="ghost" data-icon href="${taskPage(n.task)}" data-act="full" title="Open full page" aria-label="Open full page">${FULL}</a>` : n.request ? `<a class="kx-btn" data-intent="ghost" data-icon href="requests.html#REQ-${n.request}" data-act="full" title="Open in Requests" aria-label="Open in Requests">${FULL}</a>` : ""}${acts(n, "bar")}${act("close", "Close", CLOSE)}</div>`;
+  initMenus(b); if (had) (b.querySelector(`[data-act="${had}"]`) || b.querySelector('[data-act="read"], [data-act="unread"]')).focus();
+}
+let turn = 0; const showRequest = requestView($("#request"), render);
+function choose(id) {
+  const n = note(id); if (!n) { opened = null; remember(); toast("That notification is no longer here."); close(); return; }
+  /* The filters give way when they hide it. */
+  if (!found().some(o => o.id === id && (!kind.length || kind.includes(o.kind)))) { kind = []; project = person = ""; if (searching()) search(""); setChips($("#chips"), []); show = n.archived ? "archived" : n.until ? "snoozed" : "inbox"; }
+  const before = opened; opened = id; box.dataset.open = ""; if (n.unread) markRead(n); render(); link(id)?.scrollIntoView({ block: "nearest" });
+  const mine = ++turn, pane = $("#pane"), fill = () => {
+    if (mine !== turn) return; $("#none").hidden = true; $("#reminder").hidden = !!(n.task || n.request); showRequest(n.request || 0);
+    if (n.task) open(taskOf(n), { comment: n.comment, back: () => null });
+    else if (n.request) { if (sheet().open) sheet().close(); }
+    else {
+      if (sheet().open) sheet().close(); const b = barOf(n);
+      $("#reminder").innerHTML = `<p>${n.text}</p><dl class="facts"><div><dt>Project</dt><dd>${esc(b.project.name)}</dd></div><div><dt>Dates</dt><dd>${span(b.from, b.to)}</dd></div><div><dt>Team</dt><dd><span>${names(b.who)}</span></dd></div></dl><a class="kx-btn" data-intent="secondary" href="./#note-${n.id}">Show in the timeline</a>`;
+    }
+    if (narrow()) { $("#pane-t").focus({ preventScroll: true }); if (!n.comment) scrollTo(0, 0); }
+    if (!still()) pane.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "cubic-bezier(.2,0,0,1)" });
+  };
+  if (ready) windowOpened(pane.closest(".reader")); // the assistant makes room for what was just opened
+  if (before && before !== id && !still()) pane.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, fill: "forwards" }).finished.then(a => { fill(); a.cancel(); }, fill); else fill();
+}
+/* to: the row that gets the focus, else the one that was open. */
+function close(to = opened) {
+  const was = opened, small = narrow(); turn++; opened = null; delete box.dataset.open; if (sheet().open) sheet().close(); $("#reminder").hidden = true; showRequest(0); $("#none").hidden = false; render();
+  if (was && location.hash) { if (viaList) history.back(); else remember(); } viaList = false;
+  if (!small && !still()) $("#none").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+  if (was || to) { const a = link(to) || $("#rows a") || $("#page-title"); a.focus({ preventScroll: true }); a.scrollIntoView({ block: "nearest" }); }
+}
+const open = taskDetail({ pane: $("#pane"), row: () => null, changed() {}, save(t, next, text) {
+  const what = change(t, next); render();
+  toast(text, () => { revert(what); render(); }, t, what);
+} });
+function follow() { const id = location.hash.match(/^#note-([\w-]+)$/)?.[1]; if (id && id !== opened) { viaList = !opened; choose(id); } else if (!id && opened) { viaList = false; close(); } }
+let ready = false; addEventListener("hashchange", follow);
+onNotice(n => { if (n.id === opened) choose(n.id); else location.hash = `note-${n.id}`; });
+
+/* Archiving or snoozing puts it away: the next one in the list gets the focus, and a toast can take it back. */
+function put(n, next, text) {
+  const li = link(n.id)?.closest("li"), after = (li?.nextElementSibling || li?.previousElementSibling)?.dataset.key.slice(2), back = opened === n.id, what = settle(n, next), stays = found().some(o => o.id === n.id);
+  if (back && !stays) close(after); else if (!stays) (link(after) || $("#page-title")).focus();
+  toast(text, () => { revert(what); render(); (link(n.id) || $("#page-title")).focus(); }, n.id, what);
+}
+const later = (n, until) => put(n, { until, archived: false, unread: until ? true : n.unread }, until ? `Snoozed until ${moment(until)}` : "Back in your inbox"); // it comes back as something new
+let waiting = null; const form = $("#snooze-form"), problem = on => { $("#sn-err").hidden = !on; for (const i of [form.day, form.time]) if (on) i.setAttribute("aria-invalid", "true"); else i.removeAttribute("aria-invalid"); };
+box.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"), id = b?.closest("[data-id]")?.dataset.id; if (!id) return; const n = note(id), what = b.dataset.act;
+  if (what === "back" || what === "close") close(); else if (what === "read") markRead(n); else if (what === "unread") settle(n, { unread: true });
+  else if (what === "archive") put(n, { archived: true, until: 0 }, "Archived"); else if (what === "restore") put(n, { archived: false }, "Back in your inbox");
+});
+box.addEventListener("kx-menu-select", e => {
+  const id = e.target.closest("[data-id]")?.dataset.id, { days } = e.detail.item.dataset; if (!id || days === undefined) return; const n = note(id);
+  if (days) { later(n, +days && Date.now() + days * 864e5); return; }
+  waiting = id; form.day.value = iso(TODAY + 1); form.time.value = "09:00"; problem(false); openDialog($("#snooze"), () => waiting === null ? null : e.target.querySelector("button"), form.day);
+});
+$("#sn-cancel").addEventListener("click", () => $("#snooze").close());
+form.addEventListener("submit", e => {
+  const n = day(form.day.value), until = Number.isNaN(n) || !form.time.value ? 0 : momentOf(n, form.time.value); if (!(until > Date.now())) { e.preventDefault(); problem(true); form.day.focus(); return; }
+  const what = note(waiting); waiting = null; if (what) setTimeout(() => later(what, until)); // once the dialog is closed
+});
+/* Their menus are above everything, as in the task. */
+let menu = null;
+box.addEventListener("focusin", e => { const list = e.target.closest(".later"); if (!list || list === menu && list.matches(":popover-open")) return; menu = list; place(list, list.parentElement.getBoundingClientRect()); e.target.focus({ preventScroll: true }); });
+document.addEventListener("scroll", e => { if (menu?.isConnected && !menu.hidden && !menu.contains(e.target)) place(menu, menu.parentElement.getBoundingClientRect()); }, true);
+
+const choices = (prop, items) => items.map(([value, name]) => `<li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" tabindex="-1" data-${prop}="${value}">${esc(name)}</button></li>`).join("");
+$("#show-menu").innerHTML = choices("show", SHOW);
+$("#project-menu").innerHTML = choices("project", [["", "All projects"], ...PROJECTS.map(p => [p.name, p.name])]);
+$("#person-menu").innerHTML = choices("person", [["", "Everyone"]]) + Object.keys(people).map(id => `<li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" tabindex="-1" data-person="${id}">${member(id)}</button></li>`).join("");
+$("#show-dd").addEventListener("kx-menu-select", e => { show = e.detail.item.dataset.show; render(); });
+$("#project-dd").addEventListener("kx-menu-select", e => { project = e.detail.item.dataset.project; render(); });
+$("#person-dd").addEventListener("kx-menu-select", e => { person = e.detail.item.dataset.person; render(); });
+$("#all-read").addEventListener("click", () => markRead(...inbox().filter(isHere)));
+$("#clear").addEventListener("click", () => { clear(); $("#page-title").focus(); });
+setChips($("#chips"), kind);
+$("#chips").addEventListener("kx-chip-change", e => { kind = e.detail.values; render(); });
+onRedraw(render); onReturn(what => { if (what.note) link(what.note)?.focus(); });
+onTalk(() => { if (opened && !note(opened)) { close(); return; } render(); });
+draw(); follow(); ready = true;
+</script>
+</body>
+</html>

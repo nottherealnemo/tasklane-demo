@@ -1,0 +1,75 @@
+/* Kinetic — Radio Group */
+.kx-radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kx-space-2);
+  border: none;
+  padding: 0;
+  margin: 0;
+  font-family: var(--kx-font-family-sans);
+  color: var(--kx-color-fg-default);
+}
+.kx-radio-group[data-orientation="horizontal"] {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--kx-space-4);
+}
+
+.kx-radio-legend {
+  padding: 0;
+  margin-bottom: var(--kx-space-1);
+  font-size: var(--kx-font-size-body-sm);
+  font-weight: var(--kx-font-weight-medium);
+}
+
+.kx-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kx-radio-gap);
+  font-size: var(--kx-font-size-body-sm);
+  cursor: pointer;
+}
+
+.kx-radio-input {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+
+.kx-radio-dot {
+  width: var(--kx-radio-size);
+  height: var(--kx-radio-size);
+  flex-shrink: 0;
+  border: var(--kx-radio-border-width) solid var(--kx-color-border-control);
+  border-radius: 50%;
+  background: var(--kx-color-bg-default);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color var(--kx-duration-fast) var(--kx-easing-standard),
+              box-shadow var(--kx-duration-fast) var(--kx-easing-standard);
+}
+
+.kx-radio-input:focus-visible + .kx-radio-dot {
+  box-shadow: var(--kx-shadow-focus);
+  border-color: var(--kx-color-border-focus);
+}
+
+.kx-radio-input:checked + .kx-radio-dot {
+  border-color: var(--kx-color-action-bg);
+}
+.kx-radio-input:checked + .kx-radio-dot::after {
+  content: "";
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--kx-color-action-bg);
+}
+
+.kx-radio-input:disabled + .kx-radio-dot {
+  background: var(--kx-color-bg-muted);
+  border-color: var(--kx-color-border-default);
+  cursor: not-allowed;
+}
+.kx-radio-input:disabled ~ .kx-radio-label { color: var(--kx-color-fg-disabled); cursor: not-allowed; }

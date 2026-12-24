@@ -1,0 +1,225 @@
+/* A task (detail.js, parts.js), on every page: at the side, in a popup, from the bottom on phones, or as the page itself. Loaded after the page's other styles. */
+#task-sheet { --kx-sheet-width: 560px; --kx-sheet-paddingX: 20px; --kx-sheet-paddingY: 12px; --kx-sheet-gap: 12px; color: var(--text); }
+#task-sheet .kx-sheet-body { overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable; margin-inline: -8px; padding-inline: 8px; color: var(--text); font-size: 13px; line-height: 1.45; } /* so nothing moves sideways when comments fill it */
+#ts-t:focus-visible, #talk-t:focus-visible, .part h3:focus-visible { outline-offset: 2px; border-radius: 2px; }
+#task-sheet[data-side="center"] { inset: 0; width: min(940px, 100vw - 48px); height: min(800px, 100dvh - 48px); margin: auto; animation-name: task-pop; }
+#task-sheet[data-side="center"] .kx-sheet-panel { border: 1px solid var(--line); border-radius: var(--r-card); }
+@keyframes task-pop { from { opacity: 0; transform: translateY(8px) scale(.985); } }
+
+/* Its number and where it belongs, and the ways to look at it. */
+#task-sheet .kx-sheet-header { flex: none; align-items: center; justify-content: flex-start; gap: 6px; min-height: var(--h); }
+.task-id { display: flex; gap: 6px; min-width: 0; margin: 0; color: var(--muted); white-space: nowrap; }
+.task-id a { overflow: hidden; text-decoration: none; text-overflow: ellipsis; } @media (hover: hover) { .task-id a:hover { text-decoration: underline; text-underline-offset: 3px; } }
+#ts-t { flex: none; margin: 0; font: 600 13px/1.45 var(--sans); }
+.task-tools, .task-views { display: flex; gap: 2px; } .task-tools { flex: none; margin-inline-start: auto; padding-inline-start: 6px; }
+#task-sheet .task-tools .kx-btn { width: var(--h); height: var(--h); padding: 0; } .task-tools .kx-sheet-close svg { width: 16px; height: 16px; }
+.task-views .kx-btn[aria-pressed="true"], .task-views .kx-btn[aria-pressed="true"]:hover { background: var(--ink); color: var(--on-ink); }
+#task-sheet .kx-menu-list { max-height: calc(100dvh - 16px); overflow-y: auto; }
+#task-sheet li[hidden] { display: none; }
+
+/* Title and properties, then the rest. In one column, or with the properties beside the rest where there is room for both. */
+.task { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px 32px; }
+#task-sheet .kx-sheet-body { container: task / inline-size; }
+.bare { box-sizing: border-box; display: block; width: 100%; margin: 0; padding: 4px 8px; border: 1px solid transparent; border-radius: var(--r-ctl); background: none; color: inherit; font: inherit; line-height: 1.45; resize: none; overflow: hidden; }
+@media (hover: hover) { .bare:hover { background: var(--well); } }
+.bare:focus { outline: 0; border-color: var(--kx-color-border-focus); background: var(--card); box-shadow: var(--kx-shadow-focus); }
+.task-head { min-width: 0; margin-inline: -8px; } .task-head > :is(p, .kx-field-error) { margin: 0 8px; }
+.task-up { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+#t-title { font-size: 20px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; }
+.key { color: inherit; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.props dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8.25rem, 100%), 1fr)); gap: 10px 16px; margin: 0; }
+.props dl > div { min-width: 0; } .props dt { color: var(--muted); font-size: 12px; } .props dd { position: relative; display: flex; align-items: center; min-width: 0; min-height: var(--h); margin: 0; }
+.props .kx-menu { display: block; min-width: 0; max-width: 100%; }
+.props dd .kx-btn { max-width: calc(100% + 8px); margin-inline-start: -8px; padding-inline: 8px; justify-content: flex-start; font-weight: 500; text-align: start; }
+.props dd .kx-btn[data-icon] { flex: none; width: var(--h); margin: 0; padding: 0; justify-content: center; color: var(--muted); }
+.props .kx-menu-trigger { width: max-content; } .props .kx-menu-trigger > span { min-width: 0; overflow: hidden; line-height: 24px; text-overflow: ellipsis; white-space: nowrap; } .props .kx-menu-trigger > span > :is(svg, .kx-avatar) { display: inline-flex; margin-inline-end: 6px; vertical-align: middle; } .props .kx-menu-trigger > svg.i { width: 14px; height: 14px; color: var(--muted); }
+@media (hover: hover) { .props .kx-menu-trigger > svg.i { opacity: 0; } .props :is(div:hover, :focus-visible) > .kx-menu-trigger > svg.i, .props .kx-menu-trigger:is(:focus-visible, [aria-expanded="true"]) > svg.i { opacity: 1; } }
+.props small, .props .none { color: var(--muted); font-weight: 400; font-size: 12px; } .props .none { font-size: 13px; } .props [data-late] small { color: var(--bad); font-weight: 600; }
+.props .fixed .person { display: inline-flex; align-items: center; gap: 6px; min-height: var(--h); font-weight: 500; }
+.props [data-f="labels"] { height: auto; min-height: var(--h); flex-wrap: wrap; gap: 4px; padding-block: 4px; }
+.props .label { padding: 1px 8px; border: 1px solid var(--line-strong); border-radius: 99px; font-size: 12px; font-weight: 500; line-height: 18px; white-space: nowrap; }
+.labels { box-sizing: border-box; width: 220px; max-width: calc(100vw - 16px); max-height: min(320px, 100dvh - 16px); padding: 4px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--kx-color-bg-default); color: var(--text); box-shadow: var(--kx-shadow-lg); }
+.labels .kx-check { display: flex; align-items: center; gap: 10px; min-height: var(--h); padding: 0 8px; border-radius: 6px; font-size: 13px; cursor: pointer; } @media (hover: hover) { .labels .kx-check:hover { background: var(--well); } }
+.task-rest { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
+@container task (width >= 44rem) {
+  .task { grid-template: auto 1fr / minmax(0, 1fr) 17rem; }
+  .task > .props { grid-area: 1 / 2 / span 2; position: sticky; top: 0; align-self: start; padding-inline-start: 24px; border-inline-start: 1px solid var(--line); }
+  .props dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } .props dl > div { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); gap: 8px; } .props dt { padding-top: calc((var(--h) - 17px) / 2); }
+}
+@container task (width >= 56rem) { .task { grid-template-columns: minmax(0, 1fr) 19rem; column-gap: 48px; } }
+
+/* The parts between the description and the comments. */
+.part { min-width: 0; } .part[hidden] { display: none; }
+.part-head { display: flex; align-items: center; gap: 10px; min-height: var(--h); } .part-head h3, .talk h3 { font: 600 14px/1.4 var(--sans); margin: 0; } .talk h3 { margin-bottom: 10px; }
+.part-head .kx-btn { margin-inline: auto -8px; padding-inline: 8px; font-weight: 500; color: var(--muted); } .part-head .kx-btn[hidden] { display: none; }
+.part-count { color: var(--muted); font-size: 12px; } .part-head .kx-progress { width: 80px; } .part-head .kx-progress[hidden] { display: none; }
+.desc { font-size: 14px; line-height: 1.55; } .desc .write { font-size: 13px; } .desc .write .text { min-height: 160px; max-height: none; font-size: 14px; }
+.desc .body { margin-inline: -8px; padding: 4px 8px; border-radius: var(--r-ctl); cursor: text; } .desc .body a { cursor: pointer; }
+@media (hover: hover) { .desc .body:hover { background: var(--well); } }
+.desc p, .desc :is(ul, ol) { margin: 0; } .bare-add { margin-inline-start: -8px; color: var(--muted); font-weight: 400; }
+.task h4 { margin: 0; font: 600 13px/1.5 var(--sans); } .task :is(.text, .body) > * + h4 { margin-top: 14px; } .task :is(.text, .body) > h4 + * { margin-top: 4px; }
+.part-add { display: flex; flex-wrap: wrap; gap: 6px; } .part-add .kx-btn { padding-inline: 10px; background: var(--card); font-weight: 500; }
+.part-list ul:not(.kx-attachments) { margin: 0; padding: 0; list-style: none; } .part-list h4 { margin-top: 6px; color: var(--muted); font-size: 12px; font-weight: 500; }
+.part-list > ul:not(.kx-attachments) > li { position: relative; display: flex; align-items: center; gap: 10px; min-height: calc(var(--h) + 8px); border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.part-list > ul:not(.kx-attachments):last-child > li:last-child { border-bottom: 0; }
+.part-list li > div { flex: 1; min-width: 0; padding-block: 6px; } .part-list li p { margin: 0; font-weight: 500; } .part-list li p a { text-decoration: none; } .part-list li > svg.i { color: var(--muted); }
+@media (hover: hover) { .part-list li p a:hover { text-decoration: underline; text-underline-offset: 3px; } }
+.part-list small { display: flex; flex-wrap: wrap; gap: 0 10px; color: var(--muted); font-size: 12px; } .part-list small span { display: inline-flex; align-items: center; }
+.part-list .kx-check { flex: none; } .part-list li > .bare { flex: 1; min-width: 0; margin-inline: -8px 0; }
+.part-list [data-done] :is(p a, .bare) { color: var(--muted); text-decoration: line-through; }
+.part-list li > .kx-btn { flex: none; width: var(--h); height: var(--h); padding: 0; color: var(--muted); }
+@media (hover: hover) and (pointer: fine) { .part-list > ul:not(.kx-attachments) > li > .kx-btn { opacity: 0; } .part-list li:is(:hover, :focus-within) > .kx-btn { opacity: 1; } }
+@media (pointer: coarse) { .part-list .kx-check { min-width: 44px; min-height: 44px; margin-inline-end: -16px; } .part-list li > .bare { padding-block: 12px; } }
+.part-new .new { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; } .new .kx-input { flex: 1 1 11rem; min-width: 0; width: auto; } .new .kx-btn { flex: none; }
+.part-list > .kx-attachments { padding-top: 4px; } .part[data-over] { outline: 2px solid var(--ink); outline-offset: 6px; border-radius: 2px; }
+.part-error { margin: -8px 0 0; } .part-error[hidden], .props .kx-field-error[hidden], .task-head .kx-field-error[hidden] { display: none; }
+.task-find { --kx-command-palette-input-font-size: 14px; }
+
+.fiction { flex: none; margin: auto 0 0; padding-top: 24px; color: var(--muted); font-size: 12px; }
+
+/* Comments and activity */
+.talk { min-width: 0; padding-top: 18px; border-top: 1px solid var(--line); }
+.talk p { margin: 0; }
+.talk :is(ol, ul) { margin: 0; padding: 0; }
+.talk .kx-btn { flex: none; font-weight: 500; }
+.talk .kx-btn[data-intent="ghost"]:not([data-icon]) { padding-inline: 8px; }
+
+/* Writing: one field with its tools inside the same border. */
+.write { min-width: 0; border: 1px solid var(--kx-color-border-control); border-radius: var(--r-ctl); background: var(--card); }
+.write:focus-within { border-color: var(--kx-color-border-focus); }
+.write:has(.text:focus-visible) { box-shadow: var(--kx-shadow-focus); }
+.write .text { position: relative; min-height: 56px; max-height: 40dvh; overflow-y: auto; padding: 8px 10px; outline: 0; font-size: var(--kx-textarea-font-size); }
+.write .text[data-empty]::before { content: attr(data-placeholder); position: absolute; color: var(--subtle); pointer-events: none; }
+.write .text[data-empty]:has(li)::before { content: none; }
+.write[data-over] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.held { padding: 0 10px; } .held:not(:empty) { padding-block: 2px 6px; }
+.held-error { display: block; padding: 0 10px 6px; } .held-error[hidden] { display: none; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px; }
+.tools > div, .rest > div { display: flex; flex-wrap: wrap; gap: 2px; }
+.tools > .rest { flex: 1 0 auto; max-width: 100%; justify-content: space-between; gap: 4px; }
+.tools .send { margin-inline-start: auto; gap: 4px; }
+.task :is(.tools, .talk-show) .kx-btn[aria-pressed="true"], .task :is(.tools, .talk-show) .kx-btn[aria-pressed="true"]:hover { background: var(--ink); color: var(--on-ink); }
+.task :is(.text, .body) { overflow-wrap: anywhere; white-space: pre-wrap; }
+.task :is(.text, .body) :is(ul, ol) { list-style: disc; padding-inline-start: 20px; font-size: inherit; }
+.task :is(.text, .body) ol { list-style: decimal; }
+.task :is(.text, .body) li { display: list-item; padding: 0; }
+.task .body > * + * { margin-top: 6px; }
+.task .body a { text-underline-offset: 3px; }
+.task :is(.text, .body) > * + :is(p, blockquote, pre) { margin-top: 6px; }
+.task :is(.text, .body) :is(blockquote, pre) { margin-inline: 0; margin-block-end: 0; }
+.task :is(.text, .body) > :is(blockquote, pre):first-child { margin-top: 0; }
+.task blockquote { padding: 0 0 0 12px; border-inline-start: 2px solid var(--line-strong); color: var(--muted); }
+.task .text blockquote[data-name]::before { content: attr(data-name); display: block; font-size: 12px; }
+.task .from { display: block; padding: 0; border: 0; background: none; color: inherit; font-size: 12px; text-align: start; }
+.task button.from { cursor: pointer; } @media (hover: hover) { .task button.from:hover { text-decoration: underline; text-underline-offset: 3px; } }
+.task :is(code, pre) { border-radius: 5px; background: var(--well); font-family: var(--kx-font-family-mono); font-size: 12px; }
+.task code { padding: 1px 4px; }
+.task pre { padding: 8px 10px; border-radius: var(--r-ctl); line-height: 1.5; }
+.task .body pre { overflow-x: auto; overflow-wrap: normal; white-space: pre; scrollbar-width: thin; }
+.with { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 8px 4px 0 0; }
+.task .body > pre { margin-inline-end: 4px; }
+.with .kx-attachment[data-kind="image"] { line-height: 0; }
+.mention { padding: 1px 4px; border-radius: 5px; background: var(--well); font-weight: 500; }
+.mention[data-me] { background: var(--ink); color: var(--on-ink); }
+.talk-tell { display: grid; min-height: 19px; margin: 6px 0 12px; color: var(--muted); font-size: 12px; }
+.talk-tell > * { grid-area: 1 / 1; }
+#talk-said { color: var(--text); }
+#talk-hint:has(+ #talk-said:not(:empty)) { visibility: hidden; }
+.talk-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; }
+.talk-show { display: flex; gap: 2px; }
+.talk-show .kx-btn { min-width: var(--h); }
+.talk-show .num { color: inherit; opacity: .75; }
+
+/* Reading */
+.talk .thread { list-style: none; }
+.talk .thread > li { display: block; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.talk .thread > li:last-child { border-bottom: 0; }
+.comment article { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; border-radius: var(--r-ctl); scroll-margin-block: 12px; }
+.comment article:focus-visible { outline-offset: 1px; }
+.talk small { margin: 0; color: var(--muted); font-size: 12px; }
+.by { min-height: 24px; align-content: center; } .by b { font-weight: 600; }
+.comment .body { margin-top: 2px; }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 6px 0 -4px -8px; }
+.acts[hidden] { display: none; }
+.acts > .react:first-child { margin-inline-start: 8px; }
+.talk .acts .kx-btn { color: var(--muted); }
+.acts .react { height: var(--h); }
+.comment div > .write { margin-top: 4px; }
+.under { margin: 10px 0 0 34px; }
+.under .many { color: var(--muted); font-size: 12px; }
+.talk .under .thread > li { padding: 10px 0 8px; }
+.under > .write { margin-top: 6px; }
+.talk .thread > .event { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: center; }
+.event b { font-weight: 600; }
+.talk-none { margin-top: 12px !important; color: var(--muted); }
+.talk .kx-menu-list { list-style: none; padding: var(--kx-dropdown-menu-paddingY) 0; }
+.talk .kx-menu-list li { display: block; padding: 0; }
+#talk-emoji { box-sizing: border-box; max-width: calc(100vw - 16px); padding: 8px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--kx-color-bg-default); box-shadow: var(--kx-shadow-lg); }
+@media (prefers-reduced-motion: no-preference) { #talk-emoji:popover-open { animation: arrive 120ms; } }
+#talk-people { min-width: 200px; max-height: 220px; overflow-y: auto; }
+#talk-people .kx-menu-item[aria-selected="true"] { background: var(--kx-color-bg-muted); }
+
+/* Outside the panel: how many comments a task has, and what was said in the Activity feed. */
+.t-talk { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; font-weight: 400; vertical-align: bottom; white-space: nowrap; }
+.t-open:has(+ .t-talk, + span > .t-talk) { margin-inline-end: 8px; }
+.t-talk svg.i { width: 14px; height: 14px; }
+.feed .quote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--muted); }
+
+@media (pointer: coarse) { #talk-hint { visibility: hidden; } .talk-tell { margin: 2px 0 4px; } }
+@media (width < 30em) { #task-sheet[data-side="bottom"] { --kx-sheet-maxHeight-bottom: 94dvh; height: 94dvh; } #task-sheet { --kx-sheet-paddingX: 16px; } .task-views [data-view="popup"] { display: none; } }
+@media (forced-colors: active) { .tools [aria-pressed="true"], .task-views [aria-pressed="true"], .talk-show [aria-pressed="true"], #talk-people [aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; } }
+
+/* As part of a page there is no panel. In the Inbox its number is in the bar above; on its own page it has the bar with the ways to look at it. */
+#task-sheet[data-pane] { position: static; width: 100%; max-width: none; height: 100%; max-height: none; animation: none; }
+#task-sheet[data-pane][hidden] { display: none; }
+#task-sheet[data-pane] .kx-sheet-panel { padding: 0; border: 0; background: none; box-shadow: none; }
+#task-sheet[data-pane=""] .kx-sheet-header { display: none; }
+#task-sheet[data-pane=""] .kx-sheet-body { padding: 16px; margin: 0; }
+#task-sheet[data-pane="full"] { height: auto; } #task-sheet[data-pane="full"] .kx-sheet-panel { gap: 16px; }
+#task-sheet[data-pane="full"] .kx-sheet-body { overflow: visible; } #task-sheet[data-pane="full"] .task-id { display: none; }
+@media (width >= 30em) { #task-sheet[data-pane="full"] #ts-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } } /* the bar above says it already; on phones there is no such bar */
+#task { width: 100%; max-width: 76rem; margin-top: 12px; } #task-sheet[data-pane="full"] #t-title { font-size: 24px; }
+
+/* How many are unread, at Inbox in the navigation: at the end of a line with its name, on the icon where there is only that. */
+.nav a[href^="inbox.html"] { position: relative; }
+.count { position: absolute; top: 4px; left: calc(50% + 4px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--ink); color: var(--on-ink); font: 600 10px/16px var(--sans); text-align: center; }
+.count:empty { display: none; }
+@media (30em <= width < 74em) { .count { left: 24px; top: 2px; } }
+@media (30em <= width < 74em) and (pointer: coarse) { .count { top: 6px; } }
+@media (width >= 74em) { .count { position: static; margin-inline-start: auto; } }
+
+/* Notifications (inbox.js): a mention shows how the comment starts. */
+.notes-show { display: flex; gap: 2px; padding-block: 2px 6px; }
+.notes-show .kx-btn { padding-inline: 8px; font-weight: 500; }
+.notes-show .kx-btn[aria-pressed="true"], .notes-show .kx-btn[aria-pressed="true"]:hover { background: var(--ink); color: var(--on-ink); }
+#note-list .dot { margin-top: 6px; }
+.notes .excerpt { display: -webkit-box; overflow: hidden; margin-block: 2px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.notes .notes-none { padding: 12px 8px; color: var(--muted); }
+.notes .notes-all { width: 100%; margin-top: 4px; text-decoration: none; }
+
+/* What opens a notification lies over its whole row, under the name in it. */
+#note-list li { position: relative; }
+.note-open { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; border-radius: var(--r-ctl); background: none; cursor: pointer; }
+.note-open:focus-visible { outline-offset: -2px; }
+
+/* A person's name (people.js): it looks like the text it is in until it is pointed at. It lies above whatever makes its row one large button. */
+.kx-hover-card-wrap:has(> .person) { z-index: 1; display: inline; }
+.person, .person:hover { color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.person:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: none; }
+@media (hover: hover) { .person:hover { text-decoration: underline; text-underline-offset: 3px; } }
+@media (pointer: coarse) { .person { position: relative; } .person::after { content: ""; position: absolute; inset: -8px -4px; } } /* room for a finger, between lines of text */
+.task .mention.person { color: inherit; } .task .mention.person[data-me] { color: var(--on-ink); }
+.kx-hover-card[popover] { position: fixed; inset: auto; overflow: visible; margin: 0; transform: none; white-space: normal; cursor: default; overflow-wrap: anywhere; }
+.kx-hover-card[popover] .kx-hover-card-body { display: grid; gap: 2px; font-size: 13px; }
+.kx-hover-card[popover] .kx-avatar { flex: none; }
+
+/* Who a task is given to, in a list: the person, and a button to give it to someone else. */
+.t-who { display: inline-flex; min-width: 0; } .t-who .person { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: var(--h); color: var(--muted); }
+.t-who .person > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.t-third:has(> .t-who) { display: flex; align-items: center; min-width: 0; max-width: 100%; }
+.tasks .t-third:has(> .t-who) .kx-menu { flex: none; } .tasks .t-third:has(> .t-who) .kx-btn { width: var(--h); margin: 0; padding: 0; } .t-who + .kx-menu .kx-menu-trigger > span { display: none; }
+.t-open { text-decoration: none; }
+a.kx-menu-item { box-sizing: border-box; text-decoration: none; }
+
+/* A status in words with its icon, in a line of text. */
+.st-said { white-space: nowrap; } .st-said svg { margin-inline-end: 4px; vertical-align: -3px; }

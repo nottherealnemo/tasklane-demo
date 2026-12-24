@@ -1,5 +1,5 @@
-/* The frame around My tasks and Projects: navigation, top bar, page header, cards, notifications, panels and touch sizes.
-   These are the Overview's rules (index.html explains the sizes), kept word for word so all three pages behave the same. */
+/* The frame around every page but the Overview: navigation, top bar, page header, cards, notifications, panels and touch sizes.
+   These are the Overview's rules (index.html explains the sizes), kept word for word so all pages behave the same. */
 *, *::before, *::after { box-sizing: border-box; }
 :root {
   --app: var(--kx-color-bg-rail);        /* chrome + page */
@@ -46,10 +46,22 @@ a { color: inherit; }
 .brand-mark { flex: none; width: 26px; height: 26px; border-radius: 8px; background: var(--ink); color: var(--on-ink); display: grid; place-items: center; }
 .brand-mark svg { width: 15px; height: 15px; }
 .brand-text, .me .me-text { display: none; }
-.nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.nav { display: grid; }
+/* On phones each place is as wide as its name, and the bar scrolls sideways; an edge that hides more fades out. */
+@property --more-left { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --more-right { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes more { 0% { --more-left: 0px; --more-right: 28px; } 8% { --more-left: 28px; } 92% { --more-right: 28px; } 100% { --more-left: 28px; --more-right: 0px; } }
+@media (width < 30em) {
+  .side .nav { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; mask-image: linear-gradient(90deg, transparent, #000 var(--more-left) calc(100% - var(--more-right)), transparent); }
+  .side .nav a { flex: 1 0 auto; min-width: 52px; padding-inline: 5px; font-size: 11px; }
+  @supports (animation-timeline: scroll(self inline)) { .side .nav { animation: more linear both; animation-timeline: scroll(self inline); } }
+}
+/* Elsewhere: what comes to you, the work, and the overviews, a little apart. */
+@media (width >= 30em) { .nav a:is([href="my-tasks.html"], [href="status.html"]) { margin-top: 10px; } }
 .nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: var(--tabbar); border-radius: var(--r-ctl); text-decoration: none; color: var(--kx-color-fg-muted); font-size: 10px; line-height: 1.2; font-weight: 500; }
 .nav a:focus-visible { outline-offset: -2px; }
-.nav a[aria-current] { color: var(--text); font-weight: 650; }
+.nav a[aria-current] { color: var(--text); }
+.nav a[aria-current] span { -webkit-text-stroke: .25px; } /* looks bolder but is no wider: a font-weight would move the letters, and on a phone the other tabs */
 .nav a[aria-current] svg { stroke-width: 2.5; }
 .me { margin-top: auto; }
 .account { height: auto; }
@@ -96,9 +108,9 @@ a { color: inherit; }
 }
 @media (30em <= width < 74em) and (pointer: coarse) { .side { --in-x: 10px; } .nav a { height: 44px; } }
 /* The account menu sticks out of the rail, so it only becomes a scroller when the window is too short for it. */
-@media (30em <= width < 74em) and (height >= 24em) { .side { overflow: visible; } }
+@media (30em <= width < 74em) and (height >= 35em) { .side { overflow: visible; } }
 @media (30em <= width < 74em) and (height < 30em) { .brand { display: none; } }
-@media (30em <= width < 74em) and (height < 24em) { .me { display: none; } } /* the top bar has the same menu */
+@media (30em <= width < 74em) and (height < 35em) { .me { display: none; } } /* the top bar has the same menu */
 @media (width >= 74em) {
   .app { grid-template-columns: calc(212px + env(safe-area-inset-left)) minmax(0, 1fr); }
   .side { align-items: stretch; padding-inline: calc(12px + env(safe-area-inset-left)) 12px; }
@@ -179,9 +191,8 @@ a { color: inherit; }
 .notes { --kx-popover-width: 340px; --kx-popover-padding: 8px; max-height: min(70dvh, 460px); overflow-y: auto; }
 .notes-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; padding-inline: 8px 0; }
 .notes ul { list-style: none; margin: 0; padding: 0; }
-.notes li button { display: grid; grid-template-columns: auto minmax(0, 1fr) 8px; gap: 10px; align-items: center; width: 100%; min-height: 44px; padding: 8px; border: 0; border-radius: var(--r-ctl); background: none; text-align: start; cursor: pointer; }
-.notes li button:hover { background: var(--kx-color-bg-muted); }
-.notes li button:focus-visible { outline-offset: -2px; }
+.notes .note { display: grid; grid-template-columns: auto minmax(0, 1fr) 8px; gap: 10px; align-items: start; min-height: 44px; padding: 8px; border-radius: var(--r-ctl); }
+.notes li:hover > .note { background: var(--kx-color-bg-muted); }
 .notes small { display: block; color: var(--muted); font-size: 11px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
 .dot[hidden] { display: block; visibility: hidden; }
@@ -267,7 +278,6 @@ a { color: inherit; }
 [data-late] .t-due small { color: var(--bad); font-weight: 600; }
 .tasks:not([data-board]) .pulse { animation: none; } .tasks:not([data-board]) .pulse .t-open::after { animation: pulse 1.2s; } /* a new task is ringed around its whole line, clear of the tick */
 [data-done] .t-open { color: var(--muted); text-decoration: line-through; }
-.st-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
 /* What can be changed in place is quiet until you point at it. The text lines up with its column; the button reaches 8px further. */
 .tasks :is(.t-third, .t-status, .t-due) .kx-btn { max-width: calc(100% + 18px); margin-inline: -9px; padding-inline: 8px; gap: 6px; font-weight: 500; }
 .tasks .t-due .t-when { column-gap: 4px; row-gap: 0; }
@@ -328,6 +338,10 @@ a { color: inherit; }
   .pickers .kx-btn span:not(.sr) { overflow: hidden; text-overflow: ellipsis; }
   .pickers .wide { display: none; }
 }
+.pickers .group { padding: 4px 12px; color: var(--muted); font-size: 12px; }
+@container page (width < 32rem) { .pickers[data-many] { flex-wrap: wrap; } .pickers[data-many] > .kx-menu { flex-basis: 45%; } } /* two by two */
+@media (width < 30em) { .app:has(.pickers[data-many] [aria-expanded="true"]) .main { min-height: 56rem; } } /* room to scroll the end of the longest menu clear of the tab bar when few tasks are left */
+@container card (width < 20rem) { .tasks:not([data-board]) .t-third { grid-column: 1 / 3; } .tasks:not([data-board]) .t-status .kx-menu-trigger > svg { display: none; } .tasks:not([data-board]) .t-who .person > span:last-child { white-space: nowrap; } .t-when { flex-direction: column; align-items: flex-end; } } /* so a name or a project keeps to one line beside the status, whose icon is enough to tell it can be changed */
 .kx-empty-state { --kx-empty-state-paddingY: 40px; }
 
 /* Projects: a list and the chosen project. They sit side by side once the project keeps 30rem beside an 18rem list (48rem);
@@ -376,6 +390,132 @@ a { color: inherit; }
   .projects li:first-child [data-on]::before { border-top: 0; }
   .projects a[data-on]:hover { background: none; }
 }
+
+/* Status: the Overview's donut, and how far each project is. The two cards sit side by side once each keeps 27rem. */
+.pair { flex: none; display: grid; gap: 12px; margin-bottom: 18px; }
+@container page (width >= 56rem) { .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pair .card { display: flex; flex-direction: column; }
+.status { flex: 1; display: grid; justify-items: center; align-items: center; gap: 16px 32px; margin-top: 14px; }
+.status > svg { width: 100%; max-width: 168px; height: auto; }
+.status > svg .kx-status-icon { color: var(--card); } /* on its part of the ring, see tasklane/ring.js */
+.status ul { width: 100%; }
+@container card (width >= 26rem) { .status { grid-template-columns: 168px minmax(0, 1fr); } }
+.status ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.status li { display: grid; grid-template-columns: 1fr 2.5em 3em; gap: 8px; align-items: center; padding: 6px 4px; }
+.status li span:first-child { display: flex; align-items: center; gap: 8px; }
+.status li b, .status li span:last-child { text-align: right; }
+.status li span:last-child { color: var(--muted); }
+.by-project { list-style: none; margin: 10px 0 0; padding: 0; }
+.by-project a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; margin-inline: -8px; padding: 7px 8px; border-radius: var(--r-ctl); text-decoration: none; }
+.by-project a:focus-visible { outline-offset: -2px; }
+.by-project b { font-weight: 500; }
+.by-project small { color: var(--muted); font-size: 12px; }
+.by-project .parts { grid-column: 1 / -1; display: flex; height: 8px; border-radius: 4px; overflow: hidden; }
+.parts i { flex: 0 1 0; box-shadow: inset -1px 0 var(--card); }
+.parts i:last-child { box-shadow: none; }
+.by-project .mix { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--muted); font-size: 12px; } .mix > span { display: inline-flex; align-items: center; gap: 5px; } .mix > [hidden] { display: none; } .mix svg { width: 14px; height: 14px; }
+@media (hover: hover) { .by-project a:hover b { text-decoration: underline; text-underline-offset: 3px; } }
+@media (prefers-reduced-motion: no-preference) { .parts i { transition: flex-grow 480ms var(--kx-easing-emphasized); } .status .arc { transition: stroke-dasharray 480ms var(--kx-easing-emphasized), stroke-dashoffset 480ms var(--kx-easing-emphasized); } .status .mark { transition: transform 480ms var(--kx-easing-emphasized), opacity 480ms; } }
+.t-name small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+
+/* Inbox: the list and what is open. Side by side, each scrolling by itself, once the task keeps 30rem beside a 22rem list (52rem); below
+   that the open one takes the place of the list, and the page scrolls. The row that is open runs into it, as on Projects. */
+.inbox { flex: none; display: grid; }
+.letters { padding: 0; }
+.letters ul:not(.kx-menu-list) { position: relative; list-style: none; margin: 0; padding: 0; }
+.letters > ul > li { position: relative; border-bottom: 1px solid var(--line); }
+.letters > ul > li:last-child { border-bottom: 0; }
+.letter { display: grid; grid-template-columns: auto minmax(0, 1fr) 8px; gap: 10px; padding: 12px 16px; overflow-wrap: anywhere; }
+.letters .note-open { scroll-margin-block: 60px; }
+.letters .dot { margin-top: 6px; }
+.letters b { font-weight: 500; } .letters [data-unread] b { font-weight: 650; }
+.letters .excerpt { display: -webkit-box; overflow: hidden; margin-block: 2px; color: var(--muted); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.letters small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+.row-acts { position: absolute; inset-block-end: 1px; inset-inline-end: 8px; display: flex; gap: 2px; opacity: 0; border-radius: var(--r-ctl); }
+.row-acts:focus-within, .row-acts:has([aria-expanded="true"]) { opacity: 1; }
+@media (hover: hover) and (pointer: fine) { .letters li:hover > .letter { background: var(--well); } .letters li:hover .row-acts { opacity: 1; background: var(--well); } }
+@media not ((hover: hover) and (pointer: fine)) { .row-acts:not(:focus-within) { pointer-events: none; } .row-acts:not(:has(:focus-visible)) { visibility: hidden; } } /* a finger opens it first; the same buttons are there */
+.row-acts .kx-menu, .reader-bar .kx-menu { width: auto; height: auto; }
+.later { min-width: 180px; } .later small { margin: 0 0 0 auto; padding-inline-start: 16px; }
+.later .kx-menu-item { display: flex; } .later small { color: var(--muted); font-size: 12px; }
+.reader { display: flex; flex-direction: column; min-height: 0; padding: 0; }
+.reader:has(#none:not([hidden])) { justify-content: center; }
+.reader-bar { flex: none; display: flex; align-items: center; gap: 4px 8px; min-height: calc(var(--h) + 16px); padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); }
+.reader-bar[hidden] { display: none; }
+.reader-bar h2 { flex: none; } .reader-bar h2:focus-visible { outline-offset: 2px; border-radius: 2px; }
+@media (width < 24em) and (pointer: coarse) { .reader-bar h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } } /* the narrowest phones only have room for the buttons */
+.reader-bar small { min-width: 0; overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.reader-bar > div { display: flex; gap: 2px; margin-inline-start: auto; }
+#pane { flex: 1; min-height: 0; } .reader:has(#none:not([hidden])) #pane { display: none; }
+#reminder { padding: 16px; } #reminder p { margin: 0 0 16px; } #reminder a { text-decoration: none; }
+@container page (width < 52rem) {
+  .inbox:not([data-open]) .reader, .inbox[data-open] .letters, .filters:has(+ .inbox[data-open]) { display: none; }
+  .head:has(~ .inbox[data-open]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .inbox[data-open] { margin-top: 12px; }
+  .reader-bar { position: sticky; z-index: 3; top: 0; padding-inline-start: 8px; border-radius: var(--r-card) var(--r-card) 0 0; background: var(--card); }
+  .reader-bar [data-act="close"] { display: none; }
+  #task-sheet[data-pane] { height: auto; } #task-sheet[data-pane] .kx-sheet-body { overflow: visible; }
+  .inbox article { scroll-margin-block: 72px; }
+}
+@container page (width >= 52rem) {
+  .inbox { flex: 1 0 26rem; grid-template: minmax(0, 1fr) / 22rem minmax(0, 1fr); height: 26rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); }
+  .inbox > .card { background: none; border: 0; border-radius: 0; }
+  .inbox > .letters { display: flex; flex-direction: column; min-height: 0; background: var(--app); border-inline-end: 1px solid var(--line); border-start-start-radius: calc(var(--r-card) - 1px); border-end-start-radius: calc(var(--r-card) - 1px); }
+  .letters > ul { flex: 0 1 auto; min-height: 0; margin-inline-end: -1px !important; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; direction: rtl; /* its scrollbar on the outside, so the open row meets the task */ border-start-start-radius: calc(var(--r-card) - 1px); }
+  .letters > ul > li { direction: ltr; }
+  .letters li:has(> [aria-current]) { background: var(--card); }
+  .letters > ul > li:not(:has(> [aria-current])) { border-inline-end: 1px solid var(--line); }
+  .letters > ul > li:last-child { border-bottom: 1px solid var(--line); }
+  .letters li:has(> [aria-current]):hover > .letter { background: none; } .letters li:has(> [aria-current]):hover .row-acts { background: var(--card); }
+  .reader-bar [data-act="back"] { display: none; }
+}
+
+/* Activity: the Overview's feed, under a heading for each stretch of time. The link or button in a row covers the row. */
+.feed { list-style: none; margin: 0; padding: 0; }
+.feed li { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.feed li:last-child { border-bottom: 0; }
+.feed p { margin: 0; } .feed p b { font-weight: 600; }
+.feed small { color: var(--muted); font-size: 12px; }
+.feed a { text-decoration: none; } .feed small a { color: inherit; }
+.feed .t-open { font-weight: 400; }
+.feed small a::after { content: ""; position: absolute; inset: 0 -8px; border-radius: var(--r-ctl); }
+.feed small a:focus-visible { outline: 0; }
+.feed small a:focus-visible::after { outline: 2px solid var(--ink); outline-offset: -2px; }
+@media (hover: hover) { .feed li:hover small :is(a, .t-open) { text-decoration: underline; text-underline-offset: 3px; } }
+.card .day { height: 30px; margin-top: 16px; padding-inline: 10px; border-radius: 8px; background: var(--well); font-size: 12px; }
+.card section:first-child > .day { margin-top: 0; }
+.day span { color: var(--muted); font-weight: 500; }
+
+/* Profile: the tasks beside who it is and what they did, once the tasks keep 38rem next to 19rem (58rem); below that, one after another. */
+.profile-head { justify-content: flex-start; align-items: center; } .profile-head > div:nth-child(2) { flex: 1; min-width: 0; } .profile-head h1 { overflow-wrap: anywhere; }
+.profile-head .kx-avatar, .photo .kx-avatar { --kx-avatar-size: 64px; font-size: 22px; } .profile-head .head-actions { width: auto; } .head-actions[hidden] { display: none; }
+.profile { display: grid; gap: 12px; align-items: start; }
+@container page (width >= 58rem) { .profile { grid-template: auto 1fr / minmax(0, 1fr) 19rem; } .profile #list { grid-area: 1 / 1 / span 2; } .profile :is(.about, .did) { grid-column: 2; } }
+.profile .facts { grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); margin-top: 12px; } .profile .facts dd { min-height: 0; overflow-wrap: anywhere; } .profile .facts dd > span { min-width: 0; }
+.profile h3 { margin: 0 0 8px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; text-align: center; }
+.week li { position: relative; display: grid; gap: 4px; justify-items: center; padding: 6px 0; border-radius: var(--r-ctl); color: var(--muted); font-size: 11px; }
+.week b { color: var(--text); font-size: 13px; font-weight: 500; } .week small { font-size: 12px; } .week [data-some] small { min-width: 20px; border-radius: 10px; background: var(--ink); color: var(--on-ink); line-height: 20px; font-weight: 600; } .week li:not([data-some]) small { line-height: 20px; }
+.week [aria-current] { background: var(--well); } .week [aria-current] b { font-weight: 700; }
+.did .card-head { align-items: center; } .did .card-head .kx-btn { margin-block: -4px; margin-inline-end: -8px; padding-inline: 8px; text-decoration: none; }
+.did .feed { margin-top: 4px; } .did .feed li { align-items: start; } a.kx-btn { text-decoration: none; }
+
+/* Settings: what a section is about, beside its controls once those keep 26rem (44rem). */
+.settings { display: grid; gap: 12px; }
+.settings .set-about .sub { max-width: 38ch; }
+.set { display: grid; gap: 20px; min-width: 0; margin-top: 16px; }
+.settings .card > .set-about, .settings .card > .set { min-width: 0; }
+@container page (width >= 44rem) { .settings .card { display: grid; grid-template-columns: minmax(0, 16rem) minmax(0, 40rem); gap: 32px; padding: 20px; } .set { margin-top: 0; } }
+.photo { display: flex; align-items: center; gap: 16px; } .photo p { margin: 6px 0 0; } .photo > div { min-width: 0; overflow-wrap: anywhere; }
+.photo-acts { display: flex; flex-wrap: wrap; gap: 8px; } .photo [hidden] { display: none; }
+.set-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: 16px; align-items: start; }
+.set .kx-combobox { --kx-combobox-height: var(--h); --kx-combobox-font-size: var(--kx-input-font-size); } .set .kx-combobox-option { font-size: 13px; }
+.set-save { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; } .set-save [hidden] { display: none; } .set-save span { color: var(--muted); }
+.set .kx-radio-group { gap: 4px 20px; } .set .kx-radio, .set .kx-radio-legend { font-size: 13px; } .set .kx-radio { min-height: var(--h); } .set .kx-radio-group .kx-field-hint { flex-basis: 100%; margin: 0; } .set .kx-radio, .set .kx-switch { position: relative; }
+.switches { gap: 0; } .switches .kx-switch { justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 13px; } .switches .kx-switch:first-child { padding-top: 0; } .switches .kx-switch:last-child { padding-bottom: 0; border-bottom: 0; }
+.switches .kx-switch-label { min-width: 0; font-weight: 500; } .switches .kx-field-hint { font-weight: 400; } .switches .kx-switch-input:checked ~ .kx-switch-track { border-color: var(--ink); background: var(--ink); }
+.switches .kx-switch-input:checked ~ .kx-switch-track .kx-switch-thumb { background: var(--on-ink); transform: translate(calc(var(--kx-switch-track-width) - var(--kx-switch-thumb-size) - 4px), -50%); }
+.switches .kx-switch-input:focus-visible ~ .kx-switch-track { border-color: var(--kx-color-border-focus); box-shadow: var(--kx-shadow-focus); }
 
 @media (pointer: coarse) {
   .add .kx-btn { min-width: 100px; }

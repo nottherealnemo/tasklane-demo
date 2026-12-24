@@ -1,0 +1,55 @@
+/* Kinetic — Attachment (a file or image that belongs to a message, with its actions) */
+.kx-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--kx-attachment-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kx-attachment {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--kx-attachment-gap);
+  box-sizing: border-box;
+  width: var(--kx-attachment-width);
+  max-width: 100%;
+  min-width: 0;
+  padding: var(--kx-attachment-padding);
+  border: var(--kx-attachment-border-width) solid var(--kx-color-border-default);
+  border-radius: var(--kx-attachment-radius);
+  background: var(--kx-color-bg-elevated);
+  color: var(--kx-color-fg-default);
+  font-family: var(--kx-font-family-sans);
+  font-size: var(--kx-attachment-font-size);
+  line-height: 1.35;
+}
+.kx-attachment-icon { flex: none; display: grid; margin-inline-start: var(--kx-space-1); color: var(--kx-color-fg-subtle); }
+.kx-attachment-text { flex: 1; min-width: 0; }
+.kx-attachment-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--kx-font-weight-medium); }
+.kx-attachment-meta { display: block; color: var(--kx-color-fg-subtle); font-size: var(--kx-font-size-caption); overflow-wrap: anywhere; }
+.kx-attachment > .kx-btn { flex: none; aspect-ratio: 1; padding: 0; }
+
+/* An image shows itself. Give the <img> width and height attributes, so nothing moves when it arrives. */
+.kx-attachment[data-kind="image"] { display: block; width: auto; padding: 0; overflow: hidden; background: var(--kx-color-bg-muted); }
+.kx-attachment-image { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.kx-attachment-image > img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: var(--kx-attachment-image-height);
+  margin: auto;
+}
+.kx-attachment-image:focus-visible { outline: 2px solid var(--kx-color-border-focus); outline-offset: -2px; }
+.kx-attachment[data-kind="image"] > .kx-btn { position: absolute; inset-block-start: var(--kx-space-1); inset-inline-end: var(--kx-space-1); background: var(--kx-color-bg-elevated); }
+
+/* data-size="sm": while writing, every image is the same small tile. */
+.kx-attachments[data-size="sm"] .kx-attachment-image > img { width: var(--kx-attachment-tile); height: var(--kx-attachment-tile); object-fit: cover; }
+
+.kx-attachment[data-state="missing"] { border-style: dashed; background: none; }
+.kx-attachment[data-state="missing"] .kx-attachment-name { color: var(--kx-color-fg-subtle); }
+@media (forced-colors: active) { .kx-attachment { border-color: CanvasText; } }

@@ -14,7 +14,10 @@
  * without moving focus. It flips above the trigger when there is no room
  * below and shifts sideways to stay inside the viewport.
  * Opening and closing dispatch "kx-popover-toggle" on the popover, detail { open }.
+ * An older window it would cover is minimized, see window-layers.js.
  */
+import { registerWindow, windowOpened, canOpenWindow } from "../window-layers/window-layers.js";
+
 const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
 export function initPopovers(root = document) {
@@ -44,12 +47,13 @@ export function initPopovers(root = document) {
     }
 
     function open() {
-      if (isOpen()) return;
+      if (isOpen() || !canOpenWindow(pop)) return;
       pop.hidden = false;
       trigger.setAttribute("aria-expanded", "true");
       place();
       (pop.querySelector("[autofocus]") ?? pop.querySelector(FOCUSABLE) ?? pop).focus();
       pop.dispatchEvent(new CustomEvent("kx-popover-toggle", { bubbles: true, detail: { open: true } }));
+      windowOpened(pop);
     }
 
     function close({ restoreFocus = true } = {}) {
@@ -60,6 +64,7 @@ export function initPopovers(root = document) {
       pop.dispatchEvent(new CustomEvent("kx-popover-toggle", { bubbles: true, detail: { open: false } }));
     }
 
+    registerWindow(pop, () => close({ restoreFocus: pop.contains(document.activeElement) }));
     trigger.addEventListener("click", () => (isOpen() ? close() : open()));
     pop.addEventListener("click", (e) => { if (e.target.closest("[data-popover-close]")) close(); });
     wrap.addEventListener("keydown", (e) => {

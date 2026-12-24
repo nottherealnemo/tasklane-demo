@@ -1,0 +1,17 @@
+/* Kinetic — Conversation (the scrolling list of chat messages) */
+.kx-conversation { position: relative; display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; font-family: var(--kx-font-family-sans); }
+.kx-conversation-log { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--kx-color-border-strong) transparent; padding: var(--kx-conversation-padding); }
+.kx-conversation-log:focus-visible { outline: 2px solid var(--kx-color-border-focus); outline-offset: -2px; }
+.kx-conversation-list { display: flex; flex-direction: column; gap: var(--kx-conversation-gap); width: 100%; max-width: var(--kx-conversation-maxWidth); margin-inline: auto; }
+.kx-conversation-list:empty { display: none; }
+/* Only the newest reply can be written again: an older one would no longer fit what follows it. */
+.kx-conversation-list > .kx-chat-message:not(:last-child) [data-action="regenerate"] { display: none; }
+
+.kx-conversation-empty { display: flex; flex-direction: column; justify-content: flex-end; gap: var(--kx-space-4); flex: 1; width: 100%; max-width: var(--kx-conversation-maxWidth); margin-inline: auto; color: var(--kx-color-fg-muted); font-size: var(--kx-font-size-body-sm); line-height: var(--kx-font-leading-normal); }
+.kx-conversation-empty[hidden] { display: none; }
+.kx-conversation-empty > p { margin: 0; }
+.kx-conversation-title { margin: 0; color: var(--kx-color-fg-default); font-family: var(--kx-font-family-display); font-size: var(--kx-font-size-heading-sm); font-weight: var(--kx-font-weight-semibold); line-height: var(--kx-font-leading-snug); }
+
+.kx-conversation-jump.kx-btn { position: absolute; inset-inline: 0; bottom: var(--kx-space-2); width: max-content; margin-inline: auto; background: var(--kx-color-bg-elevated); box-shadow: var(--kx-shadow-md); }
+.kx-conversation-status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (pointer: coarse) { .kx-conversation-jump.kx-btn { height: 44px; } }

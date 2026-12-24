@@ -1,0 +1,7 @@
+Old field,NetSuite field,Rule,Before,After
+cust_name,Company name,Trim spaces, Casa Verde ,Casa Verde
+phone,Phone,Add country code,020 555 0142,+44 20 555 0142
+payment_days,Terms,"Nearest of 7, 14, 30, 60",28,Net 30
+allergy_note,Allergies (own field),One entry per line,nuts;fish,"nuts, fish"
+price_group,Price level,A to C become 1 to 3,B,2
+fax,,Stays behind: empty for everyone,,

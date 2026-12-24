@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-<script>{ const t = localStorage.getItem("tasklane.theme"); if (t) document.documentElement.dataset.theme = t; }
+<script>/* A browser can refuse storage. Then nothing is remembered, but everything works. */
+for (const k of ["localStorage", "sessionStorage"]) try { window[k].length; } catch { Object.defineProperty(window, k, { value: { getItem: () => null, setItem() {}, removeItem() {} } }); }
+{ const t = localStorage.getItem("tasklane.theme"); if (t) document.documentElement.dataset.theme = t; }
 /* The content waits, unseen, until its own script has drawn it. A new page also takes a moment to be laid out, and a click made then, or
    pressed on the old page and let go on this one, would be lost. The navigation keeps its place from page to page, so tasklane/leave.js
    says where its links were and such a click still counts. Written into the page, as a file would come too late. */
@@ -40,6 +42,7 @@
 </script>
 <title>Task overview · Kinetic example</title>
 <link rel="expect" href="#dlg" blocking="render" />
+<link rel="preload" href="./dist/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23141414'/%3E%3C/svg%3E" />
 <link rel="stylesheet" href="./dist/tokens.css" />
 <link rel="stylesheet" href="./components/button/button.css" />
@@ -54,8 +57,21 @@
 <link rel="stylesheet" href="./components/dropdown-menu/dropdown-menu.css" />
 <link rel="stylesheet" href="./components/toast/toast.css" />
 <link rel="stylesheet" href="./components/popover/popover.css" />
+<link rel="stylesheet" href="./components/hover-card/hover-card.css" />
+<link rel="stylesheet" href="./components/status-icon/status-icon.css" />
 <link rel="stylesheet" href="./components/sheet/sheet.css" />
+<link rel="stylesheet" href="./components/emoji-picker/emoji-picker.css" />
+<link rel="stylesheet" href="./components/reactions/reactions.css" />
+<link rel="stylesheet" href="./components/attachment/attachment.css" />
+<link rel="stylesheet" href="./components/image-viewer/image-viewer.css" />
+<link rel="stylesheet" href="./components/link-card/link-card.css" />
+<link rel="stylesheet" href="./components/alert-dialog/alert-dialog.css" />
+<link rel="stylesheet" href="./components/command-palette/command-palette.css" />
+<link rel="stylesheet" href="./components/textarea/textarea.css" />
 <link rel="stylesheet" href="./components/slider/slider.css" />
+<link rel="stylesheet" href="tasklane/detail.css" />
+<link rel="stylesheet" href="./components/badge/badge.css" />
+<link rel="stylesheet" href="tasklane/depts.css" />
 <style>
 /* Kinetic example: a full-viewport task overview composed from Kinetic tokens and components.
    Layout and the two charts are page-specific; every colour, radius and font comes from tokens, so data-theme="dark" works.
@@ -118,10 +134,22 @@ a { color: inherit; }
 .brand-mark { flex: none; width: 26px; height: 26px; border-radius: 8px; background: var(--ink); color: var(--on-ink); display: grid; place-items: center; }
 .brand-mark svg { width: 15px; height: 15px; }
 .brand-text, .me .me-text { display: none; }
-.nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.nav { display: grid; }
+/* On phones each place is as wide as its name, and the bar scrolls sideways; an edge that hides more fades out. */
+@property --more-left { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --more-right { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes more { 0% { --more-left: 0px; --more-right: 28px; } 8% { --more-left: 28px; } 92% { --more-right: 28px; } 100% { --more-left: 28px; --more-right: 0px; } }
+@media (width < 30em) {
+  .side .nav { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; mask-image: linear-gradient(90deg, transparent, #000 var(--more-left) calc(100% - var(--more-right)), transparent); }
+  .side .nav a { flex: 1 0 auto; min-width: 52px; padding-inline: 5px; font-size: 11px; }
+  @supports (animation-timeline: scroll(self inline)) { .side .nav { animation: more linear both; animation-timeline: scroll(self inline); } }
+}
+/* Elsewhere: what comes to you, the work, and the overviews, a little apart. */
+@media (width >= 30em) { .nav a:is([href="my-tasks.html"], [href="status.html"]) { margin-top: 10px; } }
 .nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: var(--tabbar); border-radius: var(--r-ctl); text-decoration: none; color: var(--kx-color-fg-muted); font-size: 10px; line-height: 1.2; font-weight: 500; }
 .nav a:focus-visible { outline-offset: -2px; }
-.nav a[aria-current] { color: var(--text); font-weight: 650; }
+.nav a[aria-current] { color: var(--text); }
+.nav a[aria-current] span { -webkit-text-stroke: .25px; } /* looks bolder but is no wider: a font-weight would move the letters, and on a phone the other tabs */
 .nav a[aria-current] svg { stroke-width: 2.5; }
 .me { margin-top: auto; }
 .account { height: auto; }
@@ -168,9 +196,9 @@ a { color: inherit; }
 }
 @media (30em <= width < 74em) and (pointer: coarse) { .side { --in-x: 10px; } .nav a { height: 44px; } }
 /* The account menu sticks out of the rail, so it only becomes a scroller when the window is too short for it. */
-@media (30em <= width < 74em) and (height >= 24em) { .side { overflow: visible; } }
+@media (30em <= width < 74em) and (height >= 35em) { .side { overflow: visible; } }
 @media (30em <= width < 74em) and (height < 30em) { .brand { display: none; } }
-@media (30em <= width < 74em) and (height < 24em) { .me { display: none; } } /* the top bar has the same menu */
+@media (30em <= width < 74em) and (height < 35em) { .me { display: none; } } /* the top bar has the same menu */
 @media (width >= 74em) {
   .app { grid-template-columns: calc(212px + env(safe-area-inset-left)) minmax(0, 1fr); }
   .side { align-items: stretch; padding-inline: calc(12px + env(safe-area-inset-left)) 12px; }
@@ -297,13 +325,13 @@ a { color: inherit; }
 .tip div span:last-child { color: var(--text); font-weight: 600; }
 /* Status donut */
 .status { display: grid; justify-items: center; align-items: center; gap: 16px 32px; margin-top: 14px; }
-.status svg { width: 100%; max-width: 168px; height: auto; }
+.status > svg { width: 100%; max-width: 168px; height: auto; }
+.status > svg .kx-status-icon { color: var(--card); } /* on its part of the ring, see tasklane/ring.js */
 .status ul { width: 100%; }
 @container card (width >= 26rem) { .status { grid-template-columns: 168px minmax(0, 1fr); } } /* 168 donut + 32 + 192 list, and wider than a card gets above the tab bar, so it changes once */
 .status ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .status li { display: grid; grid-template-columns: 1fr 2.5em 3em; gap: 8px; align-items: center; padding: 6px 4px; }
 .status li span:first-child { display: flex; align-items: center; gap: 8px; }
-.status li i { width: 8px; height: 8px; border-radius: 50%; }
 .status li b, .status li span:last-child { text-align: right; }
 .status li span:last-child { color: var(--muted); }
 
@@ -403,15 +431,21 @@ a { color: inherit; }
 
 /* Lists */
 .list { list-style: none; margin: 10px 0 0; padding: 0; }
-.list li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.list li { position: relative; display: grid; grid-template-columns: 48px auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .list li:last-child { border-bottom: 0; }
 .list .when { color: var(--muted); font-size: 11px; line-height: 1.25; white-space: nowrap; }
 .list .when b { display: block; color: var(--text); font-size: 12px; font-weight: 600; }
 .list p { margin: 0; font-weight: 500; }
 .list small { color: var(--muted); font-size: 11px; }
-.list .kx-check { align-items: center; }
+.list .kx-check { z-index: 1; }
+.list .kx-check-label { display: block; }
 .list p, .list small { overflow-wrap: anywhere; }
-.list .kx-check-label { display: grid; }
+/* A task's title opens the task, anywhere on its row but the tick; so does an entry of the activity. */
+.t-open { padding: 0; border: 0; background: none; color: inherit; font-weight: inherit; text-align: start; cursor: pointer; }
+.t-open::after { content: ""; position: absolute; inset: 0 -8px; border-radius: var(--r-ctl); }
+.t-open:focus-visible { outline: 0; }
+.t-open:focus-visible::after { outline: 2px solid var(--ink); outline-offset: -2px; }
+@media (hover: hover) { .list li:hover .t-open { text-decoration: underline; text-underline-offset: 3px; } }
 .list li.done .kx-check-label p { text-decoration: line-through; color: var(--muted); }
 .feed li { grid-template-columns: auto minmax(0, 1fr) auto; }
 .feed p { font-weight: 400; }
@@ -421,9 +455,8 @@ a { color: inherit; }
 .notes { --kx-popover-width: 340px; --kx-popover-padding: 8px; max-height: min(70dvh, 460px); overflow-y: auto; }
 .notes-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; padding-inline: 8px 0; }
 .notes ul { list-style: none; margin: 0; padding: 0; }
-.notes li button { display: grid; grid-template-columns: auto minmax(0, 1fr) 8px; gap: 10px; align-items: center; width: 100%; min-height: 44px; padding: 8px; border: 0; border-radius: var(--r-ctl); background: none; text-align: start; cursor: pointer; }
-.notes li button:hover { background: var(--kx-color-bg-muted); }
-.notes li button:focus-visible { outline-offset: -2px; }
+.notes .note { display: grid; grid-template-columns: auto minmax(0, 1fr) 8px; gap: 10px; align-items: start; min-height: 44px; padding: 8px; border-radius: var(--r-ctl); }
+.notes li:hover > .note { background: var(--kx-color-bg-muted); }
 .notes small { display: block; color: var(--muted); font-size: 11px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
 .dot[hidden] { display: block; visibility: hidden; }
@@ -439,7 +472,7 @@ a { color: inherit; }
 .kx-sheet-body { display: grid; gap: 18px; align-content: start; padding: 3px; margin: -3px; } /* room for the focus ring */
 .kx-sheet-body h3 { margin: 0 0 8px; color: var(--text); font-size: 13px; font-weight: 600; }
 .kx-sheet-body ul { list-style: none; margin: 0; padding: 0; font-size: 13px; }
-.kx-sheet-body li { display: flex; align-items: center; gap: 10px; padding: 7px 0; color: var(--text); }
+.kx-sheet-body li { position: relative; display: flex; align-items: center; gap: 10px; padding: 7px 0; color: var(--text); }
 .kx-sheet-body li small { margin-inline-start: auto; color: var(--muted); }
 .kx-sheet-header p { margin: 2px 0 0; color: var(--muted); }
 .kx-sheet-panel { padding-bottom: max(var(--kx-sheet-paddingY), var(--safe-b)); padding-right: max(var(--kx-sheet-paddingX), env(safe-area-inset-right)); }
@@ -462,7 +495,7 @@ a { color: inherit; }
   :root { --h: 44px; --kx-input-font-size: 16px; --kx-select-font-size: 16px; --kx-textarea-font-size: 16px; } /* under 16px, iOS zooms the page into the field */
   .brand { min-width: 44px; height: 44px; }
   .search input { font-size: 16px; }
-  .list .kx-check { min-height: 44px; }
+  .list .kx-check { min-width: 44px; min-height: 44px; margin-inline: -10px; justify-content: center; }
   .kx-menu-item { min-height: 44px; }
   .kx-toast-close { position: relative; }
   .kx-toast-close::after { content: ""; position: absolute; inset: -10px -5px; }
@@ -477,14 +510,21 @@ a { color: inherit; }
     <a class="brand" href="#top"><span class="brand-mark"><svg class="i" data-lucide="list-checks" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg></span><span class="brand-text">Tasklane</span></a>
     <nav class="nav" aria-label="Main">
       <a href="#top" aria-current="page" aria-label="Overview"><svg class="i" data-lucide="house" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Overview</span></a>
+      <a href="inbox.html" aria-label="Inbox"><svg class="i" data-lucide="inbox" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span>Inbox</span><i class="count num" aria-hidden="true"></i></a>
+      <a href="requests.html" aria-label="Requests"><svg class="i" data-lucide="workflow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg><span>Requests</span></a>
+      <a href="sync.html" aria-label="Sync"><svg class="i" data-lucide="refresh-cw" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg><span>Sync</span></a>
       <a href="my-tasks.html" aria-label="My tasks"><svg class="i" data-lucide="square-check-big" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 10.656V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.344"/><path d="m9 11 3 3L22 4"/></svg><span>My tasks</span></a>
+      <a href="worklog.html" aria-label="Work log"><svg class="i" data-lucide="clock" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>Work log</span></a>
+      <a href="tasks.html" aria-label="Tasks"><svg class="i" data-lucide="list" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg><span>Tasks</span></a>
       <a href="projects.html" aria-label="Projects"><svg class="i" data-lucide="folder" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span>Projects</span></a>
-      <a href="#status" aria-label="Status"><svg class="i" data-lucide="chart-column" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><span>Status</span></a>
-      <a href="#recent" aria-label="Activity"><svg class="i" data-lucide="message-square" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></svg><span>Activity</span></a>
+      <a href="departments.html" aria-label="Departments"><svg class="i" data-lucide="building-complex" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/></svg><span>Departments</span></a>
+      <a href="status.html" aria-label="Status"><svg class="i" data-lucide="chart-column" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><span>Status</span></a>
+      <a href="activity.html" aria-label="Activity"><svg class="i" data-lucide="message-square" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></svg><span>Activity</span></a>
     </nav>
-    <div class="me"><div class="kx-menu account" data-kx-menu><button class="kx-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="acc-side" aria-label="Account, Mai Nguyen"><span class="kx-avatar" data-me="initial" aria-hidden="true">M</span><span class="me-text"><span class="line"><b data-me="name">Mai Nguyen</b></span><span class="role line" data-me="role">Product designer</span></span></button>
+    <div class="me"><div class="kx-menu account" data-kx-menu><button class="kx-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="acc-side" aria-label="Account, Mai Nguyen"><span class="kx-avatar" data-me="initial" aria-hidden="true">M</span><span class="me-text"><span class="line"><b data-me="name">Mai Nguyen</b></span><span class="role line" data-me="role">Solutions consultant</span></span></button>
             <ul class="kx-menu-list" id="acc-side" role="menu" aria-label="Account" hidden>
-              <li role="none"><button class="kx-menu-item" type="button" role="menuitem">Edit profile</button></li>
+              <li role="none"><a class="kx-menu-item" role="menuitem" href="profile.html?person=MN">Your profile</a></li>
+              <li role="none"><a class="kx-menu-item" role="menuitem" href="settings.html">Settings</a></li>
               <li class="kx-menu-separator" role="separator"></li>
               <li class="group" role="none">Theme</li>
               <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-choice="system">Match system</button></li>
@@ -492,7 +532,17 @@ a { color: inherit; }
               <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="dark">Dark</button></li>
             </ul></div></div>
   </aside>
-  <script>if (sessionStorage.getItem("tasklane.rail")) { document.getElementById("side").dataset.open = sessionStorage.getItem("tasklane.rail"); sessionStorage.removeItem("tasklane.rail"); }
+  <script>{ // on a phone the tab bar scrolls: it stays where it was on the page before (leave.js), and moves only if this page's own tab would be cut off
+    const nav = document.querySelector(".nav"), on = nav.querySelector("[aria-current]"), was = sessionStorage.getItem("tasklane.tabs"), left = on && on.offsetLeft - nav.offsetLeft, over = on && left + on.offsetWidth - nav.clientWidth;
+    if (was !== null) nav.scrollLeft = was;
+    if (on) nav.scrollLeft = was === null ? (left + over) / 2 : Math.min(left, Math.max(over, nav.scrollLeft));
+  }</script>
+  <script>document.querySelector(".nav .count").textContent = sessionStorage.getItem("tasklane.unread");
+  try { // your own name and photo, from the first frame; account.js does the rest
+    const { v, name, display, role, photo } = JSON.parse(localStorage.getItem("tasklane.me")), put = (what, ...now) => document.querySelector(`.me [data-me=${what}]`).replaceChildren(...now);
+    if (v === 1) { put("name", display || name); put("role", role); if (photo.startsWith("data:image/jpeg;base64,")) put("initial", Object.assign(new Image(), { src: photo, alt: "" })); else put("initial", [...(display || name)][0]); }
+  } catch {}
+  if (sessionStorage.getItem("tasklane.rail")) { document.getElementById("side").dataset.open = sessionStorage.getItem("tasklane.rail"); sessionStorage.removeItem("tasklane.rail"); }
   if (sessionStorage.getItem("tasklane.toasts")) { document.body.insertAdjacentHTML("beforeend", sessionStorage.getItem("tasklane.toasts")); sessionStorage.removeItem("tasklane.toasts"); } // a toast on its way here is in the first picture; undo.js makes it work</script>
 
   <main class="main">
@@ -509,8 +559,9 @@ a { color: inherit; }
             </div></div>
           <div class="kx-menu account" data-kx-menu data-align="end"><button class="kx-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="acc-top" aria-label="Account, Mai Nguyen"><span class="kx-avatar" data-size="sm" data-me="initial" aria-hidden="true">M</span></button>
             <ul class="kx-menu-list" id="acc-top" role="menu" aria-label="Account" hidden>
-              <li class="who" role="none"><p><b data-me="name">Mai Nguyen</b></p><p class="role" data-me="role">Product designer</p></li>
-              <li role="none"><button class="kx-menu-item" type="button" role="menuitem">Edit profile</button></li>
+              <li class="who" role="none"><p><b data-me="name">Mai Nguyen</b></p><p class="role" data-me="role">Solutions consultant</p></li>
+              <li role="none"><a class="kx-menu-item" role="menuitem" href="profile.html?person=MN">Your profile</a></li>
+              <li role="none"><a class="kx-menu-item" role="menuitem" href="settings.html">Settings</a></li>
               <li class="kx-menu-separator" role="separator"></li>
               <li class="group" role="none">Theme</li>
               <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-choice="system">Match system</button></li>
@@ -539,8 +590,8 @@ a { color: inherit; }
 
       <div class="grid">
         <section class="card stat stat-card" aria-label="Total tasks"><span class="label">Total tasks</span><span class="sic" aria-hidden="true"><svg class="i" data-lucide="list-checks" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg></span><span class="value num" data-stat="total">48</span><span class="ticks" aria-hidden="true" data-ticks="total"></span><span class="foot"><span class="chg" data-chg="total"><span class="sr"></span><svg class="i" data-lucide="trending-up" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg><svg class="i" data-lucide="trending-down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 17h6v-6"/><path d="m22 17-8.5-8.5-5 5L2 7"/></svg><span></span></span>vs last month</span></section>
-        <section class="card stat stat-card" aria-label="Completed"><span class="label">Completed</span><span class="sic" aria-hidden="true"><svg class="i" data-lucide="check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg></span><span class="value num" data-stat="done">8</span><span class="ticks" aria-hidden="true" data-ticks="done"></span><span class="foot"><span class="chg" data-chg="done"><span class="sr"></span><svg class="i" data-lucide="trending-up" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg><svg class="i" data-lucide="trending-down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 17h6v-6"/><path d="m22 17-8.5-8.5-5 5L2 7"/></svg><span></span></span>vs last month</span></section>
-        <section class="card stat stat-card" aria-label="In progress"><span class="label">In progress</span><span class="sic" aria-hidden="true"><svg class="i" data-lucide="loader" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2v4"/><path d="m16.2 7.8 2.9-2.9"/><path d="M18 12h4"/><path d="m16.2 16.2 2.9 2.9"/><path d="M12 18v4"/><path d="m4.9 19.1 2.9-2.9"/><path d="M2 12h4"/><path d="m4.9 4.9 2.9 2.9"/></svg></span><span class="value num" data-stat="progress">14</span><span class="ticks" aria-hidden="true" data-ticks="progress"></span><span class="foot"><span class="chg" data-chg="progress"><span class="sr"></span><svg class="i" data-lucide="trending-up" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg><svg class="i" data-lucide="trending-down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 17h6v-6"/><path d="m22 17-8.5-8.5-5 5L2 7"/></svg><span></span></span>vs last month</span></section>
+        <section class="card stat stat-card" aria-label="Completed"><span class="label">Completed</span><span class="sic" aria-hidden="true"><svg class="kx-status-icon" data-status="done" data-lucide="circle-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></svg></span><span class="value num" data-stat="done">8</span><span class="ticks" aria-hidden="true" data-ticks="done"></span><span class="foot"><span class="chg" data-chg="done"><span class="sr"></span><svg class="i" data-lucide="trending-up" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg><svg class="i" data-lucide="trending-down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 17h6v-6"/><path d="m22 17-8.5-8.5-5 5L2 7"/></svg><span></span></span>vs last month</span></section>
+        <section class="card stat stat-card" aria-label="In progress"><span class="label">In progress</span><span class="sic" aria-hidden="true"><svg class="kx-status-icon" data-status="progress" data-lucide="contrast" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 18a6 6 0 0 0 0-12v12z"/></svg></span><span class="value num" data-stat="progress">14</span><span class="ticks" aria-hidden="true" data-ticks="progress"></span><span class="foot"><span class="chg" data-chg="progress"><span class="sr"></span><svg class="i" data-lucide="trending-up" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg><svg class="i" data-lucide="trending-down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 17h6v-6"/><path d="m22 17-8.5-8.5-5 5L2 7"/></svg><span></span></span>vs last month</span></section>
         <section class="card stat stat-card" aria-label="Overdue"><span class="label">Overdue</span><span class="sic" aria-hidden="true"><svg class="i" data-lucide="x" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span><span class="value num" data-stat="overdue">6</span><span class="ticks" aria-hidden="true" data-ticks="overdue"></span><span class="foot"><span class="chg" data-chg="overdue"><span class="sr"></span><svg class="i" data-lucide="trending-up" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg><svg class="i" data-lucide="trending-down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 17h6v-6"/><path d="m22 17-8.5-8.5-5 5L2 7"/></svg><span></span></span>vs last month</span></section>
 
         <section class="card c-2 act" id="activity-chart" aria-labelledby="ta-t">
@@ -613,24 +664,13 @@ a { color: inherit; }
   </form>
 </dialog>
 
-<dialog id="prof" class="kx-dialog" data-size="sm" aria-labelledby="prof-t" data-close-on-overlay="false">
-  <form method="dialog" class="kx-dialog-panel" id="prof-form" novalidate>
-    <h2 id="prof-t" class="kx-dialog-title">Edit profile</h2>
-    <div class="kx-fieldset">
-      <div class="kx-field"><label class="kx-field-label" for="pr-name">Name</label><input class="kx-input" name="pname" id="pr-name" required maxlength="40" autocomplete="off" aria-describedby="pr-err" /><span class="kx-field-error" id="pr-err" hidden>Enter your name.</span></div>
-      <div class="kx-field"><label class="kx-field-label" for="pr-role">Role</label><input class="kx-input" name="role" id="pr-role" maxlength="40" autocomplete="off" /></div>
-    </div>
-    <footer class="kx-dialog-footer"><button class="kx-btn" data-intent="ghost" type="button" id="prof-cancel">Cancel</button><button class="kx-btn" data-intent="primary" type="submit" value="save">Save</button></footer>
-  </form>
-</dialog>
-
 <dialog id="dlg" class="kx-dialog" data-size="sm" aria-labelledby="dlg-t" data-close-on-overlay="false">
   <form method="dialog" class="kx-dialog-panel" id="task-form" novalidate>
     <h2 id="dlg-t" class="kx-dialog-title">Create task</h2>
     <div class="kx-fieldset">
       <div class="kx-field">
         <label class="kx-field-label" for="f-title">Title</label>
-        <input class="kx-input" name="title" id="f-title" required maxlength="80" placeholder="e.g. Review onboarding copy" aria-describedby="f-err" />
+        <input class="kx-input" name="title" id="f-title" required maxlength="80" placeholder="e.g. Call the customer about the test system" aria-describedby="f-err" />
         <span class="kx-field-error" id="f-err" hidden>Give the task a title.</span>
       </div>
       <div class="row">
@@ -649,10 +689,15 @@ a { color: inherit; }
 <script type="module" src="./components/slider/slider.js"></script>
 <script type="module">
 import { showToast } from "./components/toast/toast.js";
-import { closePopover } from "./components/popover/popover.js";
-import { esc, day, iso, fmt, TODAY, FIRST, LAST, MONTHS, THIS_MONTH, monthOf, span, STATUS, people, av, avGroup, tasks, isDone, upcoming, counts, PROJECTS, teamOf, feed, notes, activity, change, addTask, undos, revert } from "./tasklane/data.js";
-import "./tasklane/leave.js";
+import { statusIcon } from "./components/status-icon/status-icon.js";
+import { ME, onMe, esc, day, iso, fmt, TODAY, FIRST, LAST, MONTHS, THIS_MONTH, monthOf, span, STATUS, people, avGroup, tasks, isDone, upcoming, counts, PROJECTS, teamOf, recent, when, notes, activity, change, addTask, undos, revert } from "./tasklane/data.js";
+import { plainClick } from "./tasklane/leave.js";
 import { offer } from "./tasklane/undo.js";
+import { mark } from "./tasklane/ring.js";
+import { taskDetail, talkCount } from "./tasklane/detail.js";
+import { notices } from "./tasklane/inbox.js";
+import "./tasklane/account.js";
+import { name as personLink, pic, told, taskPage } from "./tasklane/people.js";
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const FOLDER = `<svg class="i" data-lucide="folder" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>`;
@@ -691,8 +736,8 @@ const STATS = [
 let period = THIS_MONTH;
 for (const t of $$("[data-ticks]")) t.innerHTML = "<i></i>".repeat(24);
 const ring = document.createElementNS("http://www.w3.org/2000/svg", "svg"); ring.setAttribute("viewBox", "0 0 120 120"); ring.setAttribute("role", "img");
-ring.innerHTML = `<circle cx="60" cy="60" r="44" fill="none" style="stroke:var(--well)" stroke-width="14"/>${STATUS.map(([, , c]) => `<circle class="arc" cx="60" cy="60" r="44" fill="none" style="stroke:${c}" stroke-width="14" pathLength="100" transform="rotate(-90 60 60)"/>`).join("")}<text x="60" y="62" text-anchor="middle" font-size="24" font-weight="600" style="fill:var(--text)"></text><text x="60" y="78" text-anchor="middle" font-size="10" style="fill:var(--muted)">Tasks</text>`;
-$("#status-body").innerHTML = `<ul>${STATUS.map(([n, , c]) => `<li><span><i style="background:${c}"></i>${n}</span><b class="num"></b><span class="num"></span></li>`).join("")}</ul>`; $("#status-body").prepend(ring);
+ring.innerHTML = `<circle cx="60" cy="60" r="44" fill="none" style="stroke:var(--well)" stroke-width="14"/>${STATUS.map(([, , c]) => `<circle class="arc" cx="60" cy="60" r="44" fill="none" style="stroke:${c}" stroke-width="14" pathLength="100" transform="rotate(-90 60 60)"/>`).join("")}${STATUS.map(([, k]) => `<g class="mark">${statusIcon(k)}</g>`).join("")}<text x="60" y="62" text-anchor="middle" font-size="24" font-weight="600" style="fill:var(--text)"></text><text x="60" y="78" text-anchor="middle" font-size="10" style="fill:var(--muted)">Tasks</text>`;
+$("#status-body").innerHTML = `<ul>${STATUS.map(([n, k]) => `<li><span>${statusIcon(k)}${n}</span><b class="num"></b><span class="num"></span></li>`).join("")}</ul>`; $("#status-body").prepend(ring);
 let shown = { total: 0, done: 0, progress: 0, overdue: 0, todo: 0, review: 0 };
 function renderStats() {
   Object.assign(STATS[THIS_MONTH], counts()); // this month is counted from the tasks themselves
@@ -704,7 +749,7 @@ function renderStats() {
     chg.querySelector(".sr").textContent = pct < 0 ? "Down " : "Up ";
     for (const s of chg.querySelectorAll("svg")) s.toggleAttribute("hidden", (s.dataset.lucide === "trending-down") !== pct < 0);
   }
-  const arcs = $$("#status-body .arc"), rows = $$("#status-body li"), all = STATUS.reduce((s, [, k]) => s + to[k], 0);
+  const arcs = $$("#status-body .arc"), rows = $$("#status-body li"), marks = $$("#status-body .mark"), all = STATUS.reduce((s, [, k]) => s + to[k], 0);
   $("#status-body svg").setAttribute("aria-label", `${all} tasks: ${STATUS.map(([n, k]) => `${n} ${to[k]}`).join(", ")}`);
   tween("stats", t => {
     shown = Object.fromEntries(Object.keys(to).map(k => [k, mix(from[k], to[k], t)]));
@@ -716,7 +761,7 @@ function renderStats() {
     const sum = STATUS.reduce((s, [, k]) => s + shown[k], 0); let off = 0;
     STATUS.forEach(([, k], i) => {
       const p = shown[k] / all * 100; // against the final total, so the ring sweeps in the first time
-      arcs[i].setAttribute("stroke-dasharray", `${Math.max(0, p - .8)} ${100 - p + .8}`); arcs[i].setAttribute("stroke-dashoffset", -off); off += p;
+      arcs[i].setAttribute("stroke-dasharray", `${Math.max(0, p - .8)} ${100 - p + .8}`); arcs[i].setAttribute("stroke-dashoffset", -off); mark(marks[i], off, p); off += p;
       rows[i].children[1].textContent = Math.round(shown[k]); rows[i].children[2].textContent = `${Math.round(shown[k] / (sum || 1) * 100)}%`;
     });
     $("#status-body text").textContent = Math.round(sum);
@@ -928,10 +973,13 @@ function openProject(b, opener) {
   $("#proj-t").textContent = p.name; $("#proj-sub").textContent = `${p.tasks} tasks`;
   pf.label.value = b.label; pf.start.value = iso(b.from); pf.due.value = iso(b.to);
   pf.pct.value = p.pct; pf.pct.dispatchEvent(new Event("input", { bubbles: true }));
-  $("#proj-team").innerHTML = teamOf(p).map(id => `<li>${av(id).replace("<span", '<span aria-hidden="true"')}${esc(people[id][0])}</li>`).join("");
-  const next = upcoming().filter(t => t.project === p.name && !isDone(t));
-  $("#proj-next").innerHTML = next.map(t => `<li>${esc(t.title)}<small>${fmt(t.due)}</small></li>`).join("") || "<li>No open tasks</li>";
+  $("#proj-team").innerHTML = teamOf(p).map(id => `<li>${pic(id)}${personLink(id)}</li>`).join("");
+  renderNext();
   open(sheet, opener, pf.label);
+}
+function renderNext() {
+  const next = upcoming().filter(t => t.project === editing?.project.name && !isDone(t));
+  $("#proj-next").innerHTML = next.map(t => `<li><span><a class="t-open" href="${taskPage(t.id)}" data-open="${t.id}" draggable="false">${esc(t.title)}</a>${talkCount(t)}</span><small>${fmt(t.due)}</small></li>`).join("") || "<li>No open tasks</li>";
 }
 $("#proj-cancel").addEventListener("click", () => sheet.close());
 pf.addEventListener("submit", e => {
@@ -961,11 +1009,11 @@ function renderLists() {
   const up = upcoming().filter(t => matches(`${t.title} ${t.project}`)), upShown = query || expanded["up-list"] ? up : up.slice(0, LIMIT["up-list"]);
   $("#up-empty").hidden = up.length > 0;
   $("#up-list").innerHTML = upShown.map(t => `<li class="${isDone(t) ? "done" : ""}" data-key="t-${t.id}"><span class="when"><b>${fmt(t.due)}</b>${t.due === TODAY ? "Today" : fmt(t.due, { weekday: "short" })}</span>
-    <label class="kx-check"><input type="checkbox" class="kx-check-input" data-task="${t.id}"${isDone(t) ? " checked" : ""}><span class="kx-check-box" aria-hidden="true"></span><span class="kx-check-label"><p>${esc(t.title)}</p><small>${t.project}<span class="sr who-name"> · ${esc(people[t.who][0])}</span></small></span></label>${avGroup([t.who])}</li>`).join("");
-  const fd = feed.filter(f => matches(`${f.text.replace(/<[^>]+>/g, "")} ${f.meta}`)), fdShown = query || expanded.feed ? fd : fd.slice(0, LIMIT.feed);
+    <label class="kx-check"><input type="checkbox" class="kx-check-input" data-task="${t.id}" aria-label="Completed: ${esc(t.title)}"${isDone(t) ? " checked" : ""}><span class="kx-check-box" aria-hidden="true"></span></label><div class="kx-check-label"><p><a class="t-open" href="${taskPage(t.id)}" data-open="${t.id}" draggable="false">${esc(t.title)}</a>${talkCount(t)}</p><small>${t.project}<span class="sr who-name"> · ${esc(people[t.who][0])}</span></small></div>${personLink(t.who, pic(t.who), `aria-label="${esc(people[t.who][0])}"`)}</li>`).join("");
+  const fd = recent().filter(f => matches(`${f.text.replace(/<[^>]+>/g, "")} ${f.meta}`)), fdShown = query || expanded.feed ? fd : fd.slice(0, LIMIT.feed);
   $("#feed-empty").hidden = fd.length > 0;
   for (const b of $$("[data-more]")) { const k = b.dataset.more, total = k === "feed" ? fd.length : up.length; b.hidden = !!query || total <= LIMIT[k]; b.textContent = expanded[k] ? "Show less" : `View all (${total})`; b.setAttribute("aria-expanded", String(expanded[k])); }
-  $("#feed").innerHTML = fdShown.map(f => `<li data-key="f-${f.id}">${av(f.who).replace("<span", '<span aria-hidden="true"')}<div><p>${f.text}</p><small>${esc(f.meta)}</small></div><small>${f.at}</small></li>`).join("");
+  $("#feed").innerHTML = fdShown.map(f => `<li data-key="f-${f.id}">${pic(f.who)}<div><p>${told(f)}</p><small>${f.task ? `<a class="t-open" href="${taskPage(f.task)}" data-open="${f.task}" data-comment="${f.comment || ""}" draggable="false">${esc(f.meta)}</a>` : esc(f.meta)}</small></div><small>${when(f)}</small></li>`).join("");
 }
 const refresh = () => { renderStats(); renderChart(); glide(renderLists); };
 function setDone(t, done) {
@@ -993,6 +1041,17 @@ function grow(id) {
   growing[id].onfinish = end;
 }
 
+/* The panel a task opens, over the project panel too. It gives the focus back to the same button, or the nearest thing that is left. */
+const openTask = taskDetail({ row: t => $(`#up-list [data-open="${t.id}"]`) || $("#new-task"), changed() { refresh(); renderNext(); }, save(t, next, text, later) {
+  const show = () => { refresh(); renderTimeline(); renderNext(); }, what = change(t, next); show();
+  later(sheet.open ? $(`#proj-next [data-open="${t.id}"]`) || pf.label : $(`#up-list [data-open="${t.id}"]`) || $("#new-task"));
+  toast(text, () => { revert(what); show(); refocusTask(t); }, t, what);
+} });
+for (const id of ["up-list", "feed", "proj-next"]) $("#" + id).addEventListener("click", e => {
+  const b = e.target.closest("[data-open]"); if (!b || !plainClick(e)) return; e.preventDefault(); const { open: t, comment } = b.dataset, key = b.closest("[data-key]")?.dataset.key;
+  openTask(tasks.find(x => x.id === +t), { comment: +comment, back: () => $(`#${id} ${key ? `[data-key="${key}"] ` : ""}[data-open="${t}"]`) || (id === "proj-next" ? pf.label : $("#new-task")) });
+});
+
 /* Create task dialog */
 const dlg = $("#dlg"), form = $("#task-form"), title = $("#f-title"), err = $("#f-err");
 form.project.innerHTML = PROJECTS.map(p => `<option>${p.name}</option>`).join("");
@@ -1004,17 +1063,8 @@ form.addEventListener("submit", e => {
   toast(`Task “${t.title}” created`, () => { revert(what); refresh(); renderTimeline(); $("#new-task").focus(); }, t, what);
 });
 
-/* Notifications: Kinetic Popover. Each one opens what it is about. */
-$("#note-list").innerHTML = notes.map((n, i) => `<li><button type="button" data-note="${i}">${av(n.who).replace("<span", '<span aria-hidden="true"')}<span><span>${n.text}</span><small>${n.at}</small></span><span class="dot"><span class="sr">Unread</span></span></button></li>`).join("");
-function renderNotes() {
-  const n = notes.filter(x => x.unread).length; $("#ping").hidden = !n; $("#read-all").hidden = !n;
-  $("#bell").setAttribute("aria-label", `Notifications, ${n ? `${n} new` : "none new"}`);
-  notes.forEach((x, i) => { $(`[data-note="${i}"] .dot`).hidden = !x.unread; });
-}
-$("#read-all").addEventListener("click", () => { for (const n of notes) n.unread = false; renderNotes(); $("[data-note]").focus(); });
-$("#note-list").addEventListener("click", e => {
-  const b = e.target.closest("[data-note]"); if (!b) return; const n = notes[b.dataset.note]; n.unread = false; renderNotes(); closePopover($("#notes")); visit(n);
-});
+/* Notifications. Each one opens what it is about. */
+notices(visit);
 function visit(n) {
   if (query) { $("#q").value = ""; search(); }
   let target;
@@ -1023,26 +1073,9 @@ function visit(n) {
   target.focus({ preventScroll: true }); const box = target.closest("li") || target; box.scrollIntoView({ block: "center" }); pulse(box);
 }
 
-/* Account: the same Kinetic Dropdown Menu in the top bar and the sidebar */
-const prof = $("#prof"), prf = $("#prof-form"), prErr = $("#pr-err");
-function renderProfile() {
-  const [name, role] = people.MN; $("#hi").textContent = `Good morning, ${name.split(" ")[0]}`;
-  for (const n of $$("[data-me=name]")) n.textContent = name; for (const n of $$("[data-me=role]")) n.textContent = role; for (const n of $$("[data-me=initial]")) n.textContent = name[0];
-  for (const b of $$(".account > button")) b.setAttribute("aria-label", `Account, ${name}`);
-}
-function setTheme(v) {
-  if (v === "system") { delete document.documentElement.dataset.theme; localStorage.removeItem("tasklane.theme"); } else { document.documentElement.dataset.theme = v; localStorage.setItem("tasklane.theme", v); }
-  for (const i of $$("[data-theme-choice]")) i.setAttribute("aria-checked", String(i.dataset.themeChoice === v));
-}
-for (const m of $$(".account")) m.addEventListener("kx-menu-select", e => {
-  const v = e.detail.item.dataset.themeChoice; if (v) { setTheme(v); return; }
-  prf.pname.value = people.MN[0]; prf.role.value = people.MN[1]; prErr.hidden = true; prf.pname.removeAttribute("aria-invalid"); open(prof, m.querySelector("button"), prf.pname);
-});
-$("#prof-cancel").addEventListener("click", () => prof.close());
-prf.addEventListener("submit", e => {
-  const name = prf.pname.value.trim(); if (!name) { e.preventDefault(); prErr.hidden = false; prf.pname.setAttribute("aria-invalid", "true"); prf.pname.focus(); return; }
-  people.MN = [name, prf.role.value.trim()]; renderProfile(); renderLists(); renderTimeline(); toast("Profile updated");
-});
+/* Your name and photo, in the greeting and in what is drawn from them. account.js has the rest. */
+const greet = () => $("#hi").textContent = `Good morning, ${people[ME][0].split(" ")[0]}`;
+onMe(() => { greet(); renderLists(); renderTimeline(); });
 
 /* Toasts: Kinetic Toast. Undo is a shortcut; every change can also be reversed in the page. */
 /* undos (data.js): newest last. They go along from page to page; a toast can still be waiting for room when its change is undone from the keyboard. */
@@ -1067,20 +1100,15 @@ function rememberKeys(b, [from, to]) { // no toast per key press; presses in a r
 /* Ctrl/⌘+Z undoes the newest change, so keyboard users don't have to Tab to the toast. */
 addEventListener("keydown", e => {
   if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "z" || !undos.length) return;
-  if (e.target.closest?.("input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable]") || $("dialog[open]")) return;
+  if (e.target.closest?.("input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable]") || $("dialog:modal:not(#task-sheet)")) return;
   e.preventDefault(); const last = undos.at(-1); last.dismiss(); last.run();
 });
 
-/* Navigation and search */
-for (const a of $$('.nav a[href^="#"]')) a.addEventListener("click", () => {
-  for (const o of $$(".nav a")) o.removeAttribute("aria-current"); a.setAttribute("aria-current", "page");
-  const t = $(a.getAttribute("href")); if (t.id === "top") return;
-  if (!t.hasAttribute("tabindex")) t.tabIndex = -1; setTimeout(() => t.focus({ preventScroll: true }), 0); pulse(t);
-});
+/* Search */
 function search() { query = $("#q").value.trim().toLowerCase(); renderLists(); filterRows(); }
 addEventListener("keydown", e => {
   const typing = e.target.closest?.("input, select, textarea, [contenteditable]");
-  if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" || e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) && !$("dialog[open]")) { e.preventDefault(); $("#q").focus(); $("#q").select(); }
+  if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" || e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) && !$("dialog:modal")) { e.preventDefault(); $("#q").focus(); $("#q").select(); }
 });
 $("#q").addEventListener("input", search);
 $("#q").addEventListener("keydown", e => { if (e.key === "Escape" && e.target.value) { e.preventDefault(); e.target.value = ""; search(); } });
@@ -1093,7 +1121,7 @@ function keyboard() {
 }
 for (const type of ["resize", "scroll"]) vv?.addEventListener(type, keyboard);
 
-setTheme(localStorage.getItem("tasklane.theme") || "system");
+
 /* The rail opens while a mouse is over it, or from a tap on it until a tap elsewhere. Escape closes it, and keyboard focus still in it does not open it again. */
 {
   const side = $("#side"), open = (on, mouse) => { side.toggleAttribute("data-open", on); hovered = on && mouse; }; let hovered = false;
@@ -1108,10 +1136,10 @@ setTheme(localStorage.getItem("tasklane.theme") || "system");
   else if (side.hasAttribute("data-open")) { hovered = true; addEventListener("pointermove", e => { if (!side.contains(e.target)) open(false); }, { once: true }); }
 }
 
-renderProfile(); renderNotes(); renderStats(); renderChart(); renderTimeline(); renderLists();
-/* Other pages link to a part of this one, to a piece of scheduled work, or to what a notification is about. */
-const [, note, bar] = location.hash.match(/^#(?:note-(\d)|bar-(\d-\d))$/) || [];
-if (bar && barOf(bar)) visit({ bar }); else (note ? $(`[data-note="${note}"]`) : $$(".nav a").find(a => location.hash && a.getAttribute("href") === location.hash))?.click();
+greet(); renderStats(); renderChart(); renderTimeline(); renderLists();
+/* Other pages link to a piece of scheduled work, or to what a notification is about. */
+const [, note, bar] = location.hash.match(/^#(?:note-([\w-]+)|bar-(\d-\d))$/) || [];
+if (bar && barOf(bar)) visit({ bar }); else if (note) { const n = notes.find(n => n.id === note); if (n) visit(n); }
 }
 </script>
 </body>

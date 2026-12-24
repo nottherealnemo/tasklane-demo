@@ -1,0 +1,21 @@
+/* Kinetic — Prompt Suggestions (questions to start with, one press to ask) */
+.kx-prompt-suggestions { display: flex; flex-wrap: wrap; gap: var(--kx-prompt-suggestions-gap); margin: 0; padding: 0; list-style: none; }
+.kx-prompt-suggestions > li { min-width: 0; max-width: 100%; }
+.kx-prompt-suggestion {
+  min-height: var(--kx-prompt-suggestions-height);
+  padding: var(--kx-space-1) var(--kx-prompt-suggestions-paddingX);
+  border: var(--kx-border-thin) solid var(--kx-color-border-strong);
+  border-radius: var(--kx-prompt-suggestions-radius);
+  background: transparent;
+  color: var(--kx-color-fg-default);
+  font: var(--kx-font-weight-medium) var(--kx-prompt-suggestions-font-size)/1.35 var(--kx-font-family-sans);
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color var(--kx-duration-fast) var(--kx-easing-standard);
+}
+@media (hover: hover) { .kx-prompt-suggestion:hover { background: var(--kx-color-bg-muted); } }
+.kx-prompt-suggestion:active { background: var(--kx-color-bg-subtle); }
+.kx-prompt-suggestion:focus-visible { outline: 2px solid var(--kx-color-border-focus); outline-offset: 2px; }
+@media (pointer: coarse) { .kx-prompt-suggestion { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .kx-prompt-suggestion { transition: none; } }

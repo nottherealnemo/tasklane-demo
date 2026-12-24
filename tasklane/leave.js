@@ -8,6 +8,7 @@ export function leave(url) {
   fade.finished.then(() => { if (going === to) { sent = true; location.href = to; setTimeout(stay, 3000); } }, () => {}); // if the page never comes, this one is still here
 }
 const href = a => a?.href.replace(/#top$/, ""); // the Overview's link to itself is the other pages' link to it
+export const plainClick = e => !(e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey); // not one that asks for a new tab or window
 const plain = e => !(e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey);
 addEventListener("click", e => {
   const a = e.target.closest?.("a[href]"); if (!a || !plain(e) || a.target || a.origin !== location.origin) return;
@@ -24,6 +25,7 @@ addEventListener("pointerdown", e => { // on the way the press is enough: this p
   const a = going && plain(e) && e.target.closest?.(".nav a"); if (a && a.pathname !== location.pathname) leave(a.href);
 });
 addEventListener("pagehide", () => {
+  sessionStorage.setItem("tasklane.tabs", document.querySelector(".nav").scrollLeft); // where the tab bar of a phone stood
   if (!going) return;
   const region = document.querySelector(".kx-toast-region:has(.kx-toast-action)")?.cloneNode(true);
   if (region) { for (const t of [...region.children]) if (t.querySelector(".kx-toast-action") && !("leaving" in t.dataset)) t.style.animation = "none"; else t.remove(); sessionStorage.setItem("tasklane.toasts", region.outerHTML); } // so it is there from the first frame

@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-<script>{ const t = localStorage.getItem("tasklane.theme"); if (t) document.documentElement.dataset.theme = t; }
+<script>/* A browser can refuse storage. Then nothing is remembered, but everything works. */
+for (const k of ["localStorage", "sessionStorage"]) try { window[k].length; } catch { Object.defineProperty(window, k, { value: { getItem: () => null, setItem() {}, removeItem() {} } }); }
+{ const t = localStorage.getItem("tasklane.theme"); if (t) document.documentElement.dataset.theme = t; }
 /* The content waits, unseen, until its own script has drawn it. A new page also takes a moment to be laid out, and a click made then, or
    pressed on the old page and let go on this one, would be lost. The navigation keeps its place from page to page, so tasklane/leave.js
    says where its links were and such a click still counts. Written into the page, as a file would come too late. */
@@ -40,6 +42,7 @@
 </script>
 <link rel="expect" href="#dlg" blocking="render" />
 <title>My tasks · Tasklane, a Kinetic example</title>
+<link rel="preload" href="./dist/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23141414'/%3E%3C/svg%3E" />
 <link rel="stylesheet" href="./dist/tokens.css" />
 <link rel="stylesheet" href="./components/button/button.css" />
@@ -57,8 +60,21 @@
 <link rel="stylesheet" href="./components/empty-state/empty-state.css" />
 <link rel="stylesheet" href="./components/toast/toast.css" />
 <link rel="stylesheet" href="./components/popover/popover.css" />
+<link rel="stylesheet" href="./components/hover-card/hover-card.css" />
+<link rel="stylesheet" href="./components/status-icon/status-icon.css" />
 <link rel="stylesheet" href="./components/sheet/sheet.css" />
+<link rel="stylesheet" href="./components/emoji-picker/emoji-picker.css" />
+<link rel="stylesheet" href="./components/reactions/reactions.css" />
+<link rel="stylesheet" href="./components/attachment/attachment.css" />
+<link rel="stylesheet" href="./components/image-viewer/image-viewer.css" />
+<link rel="stylesheet" href="./components/link-card/link-card.css" />
+<link rel="stylesheet" href="./components/alert-dialog/alert-dialog.css" />
+<link rel="stylesheet" href="./components/progress/progress.css" />
+<link rel="stylesheet" href="./components/command-palette/command-palette.css" />
 <link rel="stylesheet" href="tasklane/shell.css" />
+<link rel="stylesheet" href="tasklane/detail.css" />
+<link rel="stylesheet" href="./components/badge/badge.css" />
+<link rel="stylesheet" href="tasklane/depts.css" />
 </head>
 <body>
 <div class="app">
@@ -66,14 +82,21 @@
     <a class="brand" href="./"><span class="brand-mark"><svg class="i" data-lucide="list-checks" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg></span><span class="brand-text">Tasklane</span></a>
     <nav class="nav" aria-label="Main">
       <a href="./" aria-label="Overview"><svg class="i" data-lucide="house" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Overview</span></a>
+      <a href="inbox.html" aria-label="Inbox"><svg class="i" data-lucide="inbox" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span>Inbox</span><i class="count num" aria-hidden="true"></i></a>
+      <a href="requests.html" aria-label="Requests"><svg class="i" data-lucide="workflow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg><span>Requests</span></a>
+      <a href="sync.html" aria-label="Sync"><svg class="i" data-lucide="refresh-cw" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg><span>Sync</span></a>
       <a href="my-tasks.html" aria-current="page" aria-label="My tasks"><svg class="i" data-lucide="square-check-big" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 10.656V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.344"/><path d="m9 11 3 3L22 4"/></svg><span>My tasks</span></a>
+      <a href="worklog.html" aria-label="Work log"><svg class="i" data-lucide="clock" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>Work log</span></a>
+      <a href="tasks.html" aria-label="Tasks"><svg class="i" data-lucide="list" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg><span>Tasks</span></a>
       <a href="projects.html" aria-label="Projects"><svg class="i" data-lucide="folder" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span>Projects</span></a>
-      <a href="./#status" aria-label="Status"><svg class="i" data-lucide="chart-column" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><span>Status</span></a>
-      <a href="./#recent" aria-label="Activity"><svg class="i" data-lucide="message-square" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></svg><span>Activity</span></a>
+      <a href="departments.html" aria-label="Departments"><svg class="i" data-lucide="building-complex" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/></svg><span>Departments</span></a>
+      <a href="status.html" aria-label="Status"><svg class="i" data-lucide="chart-column" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><span>Status</span></a>
+      <a href="activity.html" aria-label="Activity"><svg class="i" data-lucide="message-square" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></svg><span>Activity</span></a>
     </nav>
-    <div class="me"><div class="kx-menu account" data-kx-menu><button class="kx-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="acc-side" aria-label="Account, Mai Nguyen"><span class="kx-avatar" data-me="initial" aria-hidden="true">M</span><span class="me-text"><span class="line"><b data-me="name">Mai Nguyen</b></span><span class="role line" data-me="role">Product designer</span></span></button>
+    <div class="me"><div class="kx-menu account" data-kx-menu><button class="kx-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="acc-side" aria-label="Account, Mai Nguyen"><span class="kx-avatar" data-me="initial" aria-hidden="true">M</span><span class="me-text"><span class="line"><b data-me="name">Mai Nguyen</b></span><span class="role line" data-me="role">Solutions consultant</span></span></button>
             <ul class="kx-menu-list" id="acc-side" role="menu" aria-label="Account" hidden>
-              <li role="none"><button class="kx-menu-item" type="button" role="menuitem">Edit profile</button></li>
+              <li role="none"><a class="kx-menu-item" role="menuitem" href="profile.html?person=MN">Your profile</a></li>
+              <li role="none"><a class="kx-menu-item" role="menuitem" href="settings.html">Settings</a></li>
               <li class="kx-menu-separator" role="separator"></li>
               <li class="group" role="none">Theme</li>
               <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-choice="system">Match system</button></li>
@@ -81,7 +104,17 @@
               <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="dark">Dark</button></li>
             </ul></div></div>
   </aside>
-  <script>if (sessionStorage.getItem("tasklane.rail")) { document.getElementById("side").dataset.open = sessionStorage.getItem("tasklane.rail"); sessionStorage.removeItem("tasklane.rail"); }
+  <script>{ // on a phone the tab bar scrolls: it stays where it was on the page before (leave.js), and moves only if this page's own tab would be cut off
+    const nav = document.querySelector(".nav"), on = nav.querySelector("[aria-current]"), was = sessionStorage.getItem("tasklane.tabs"), left = on && on.offsetLeft - nav.offsetLeft, over = on && left + on.offsetWidth - nav.clientWidth;
+    if (was !== null) nav.scrollLeft = was;
+    if (on) nav.scrollLeft = was === null ? (left + over) / 2 : Math.min(left, Math.max(over, nav.scrollLeft));
+  }</script>
+  <script>document.querySelector(".nav .count").textContent = sessionStorage.getItem("tasklane.unread");
+  try { // your own name and photo, from the first frame; account.js does the rest
+    const { v, name, display, role, photo } = JSON.parse(localStorage.getItem("tasklane.me")), put = (what, ...now) => document.querySelector(`.me [data-me=${what}]`).replaceChildren(...now);
+    if (v === 1) { put("name", display || name); put("role", role); if (photo.startsWith("data:image/jpeg;base64,")) put("initial", Object.assign(new Image(), { src: photo, alt: "" })); else put("initial", [...(display || name)][0]); }
+  } catch {}
+  if (sessionStorage.getItem("tasklane.rail")) { document.getElementById("side").dataset.open = sessionStorage.getItem("tasklane.rail"); sessionStorage.removeItem("tasklane.rail"); }
   if (sessionStorage.getItem("tasklane.toasts")) { document.body.insertAdjacentHTML("beforeend", sessionStorage.getItem("tasklane.toasts")); sessionStorage.removeItem("tasklane.toasts"); } // a toast on its way here is in the first picture; undo.js makes it work</script>
 
   <main class="main">
@@ -98,8 +131,9 @@
             </div></div>
           <div class="kx-menu account" data-kx-menu data-align="end"><button class="kx-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="acc-top" aria-label="Account, Mai Nguyen"><span class="kx-avatar" data-size="sm" data-me="initial" aria-hidden="true">M</span></button>
             <ul class="kx-menu-list" id="acc-top" role="menu" aria-label="Account" hidden>
-              <li class="who" role="none"><p><b data-me="name">Mai Nguyen</b></p><p class="role" data-me="role">Product designer</p></li>
-              <li role="none"><button class="kx-menu-item" type="button" role="menuitem">Edit profile</button></li>
+              <li class="who" role="none"><p><b data-me="name">Mai Nguyen</b></p><p class="role" data-me="role">Solutions consultant</p></li>
+              <li role="none"><a class="kx-menu-item" role="menuitem" href="profile.html?person=MN">Your profile</a></li>
+              <li role="none"><a class="kx-menu-item" role="menuitem" href="settings.html">Settings</a></li>
               <li class="kx-menu-separator" role="separator"></li>
               <li class="group" role="none">Theme</li>
               <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-choice="system">Match system</button></li>
@@ -153,43 +187,13 @@
   </main>
 </div>
 
-<dialog id="task-sheet" class="kx-sheet" data-side="right" aria-labelledby="ts-t">
-  <form method="dialog" class="kx-sheet-panel" id="task-form-edit" novalidate>
-    <header class="kx-sheet-header"><h2 class="kx-sheet-title" id="ts-t">Edit task</h2><button class="kx-sheet-close" type="button" aria-label="Close"><svg data-lucide="x" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></header>
-    <div class="kx-sheet-body">
-      <div class="kx-field"><label class="kx-field-label" for="t-title">Title</label><input class="kx-input" name="title" id="t-title" required maxlength="80" autocomplete="off" aria-describedby="e-title" /><span class="kx-field-error" id="e-title" hidden>Give the task a title.</span></div>
-      <div class="row">
-        <div class="kx-field"><label class="kx-field-label" for="t-status">Status</label><select class="kx-select" name="status" id="t-status"></select></div>
-        <div class="kx-field"><label class="kx-field-label" for="t-due">Due date</label><input class="kx-input" name="due" id="t-due" type="date" min="2026-08-01" max="2026-12-31" aria-describedby="e-due" /><span class="kx-field-error" id="e-due" hidden>Choose a due date.</span></div>
-      </div>
-      <div class="row">
-        <div class="kx-field"><label class="kx-field-label" for="t-project">Project</label><select class="kx-select" name="project" id="t-project"></select></div>
-        <div class="kx-field"><label class="kx-field-label" for="t-who">Assigned to</label><select class="kx-select" name="who" id="t-who"></select></div>
-      </div>
-      <div class="kx-field"><label class="kx-field-label" for="t-note">Notes</label><textarea class="kx-textarea" name="note" id="t-note" rows="4" maxlength="500"></textarea></div>
-    </div>
-    <footer class="kx-sheet-footer"><button class="kx-btn" data-intent="ghost" type="button" id="task-cancel">Cancel</button><button class="kx-btn" data-intent="primary" type="submit" value="save">Save</button></footer>
-  </form>
-</dialog>
-
-<dialog id="prof" class="kx-dialog" data-size="sm" aria-labelledby="prof-t" data-close-on-overlay="false">
-  <form method="dialog" class="kx-dialog-panel" id="prof-form" novalidate>
-    <h2 id="prof-t" class="kx-dialog-title">Edit profile</h2>
-    <div class="kx-fieldset">
-      <div class="kx-field"><label class="kx-field-label" for="pr-name">Name</label><input class="kx-input" name="pname" id="pr-name" required maxlength="40" autocomplete="off" aria-describedby="pr-err" /><span class="kx-field-error" id="pr-err" hidden>Enter your name.</span></div>
-      <div class="kx-field"><label class="kx-field-label" for="pr-role">Role</label><input class="kx-input" name="role" id="pr-role" maxlength="40" autocomplete="off" /></div>
-    </div>
-    <footer class="kx-dialog-footer"><button class="kx-btn" data-intent="ghost" type="button" id="prof-cancel">Cancel</button><button class="kx-btn" data-intent="primary" type="submit" value="save">Save</button></footer>
-  </form>
-</dialog>
-
 <dialog id="dlg" class="kx-dialog" data-size="sm" aria-labelledby="dlg-t" data-close-on-overlay="false">
   <form method="dialog" class="kx-dialog-panel" id="task-form" novalidate>
     <h2 id="dlg-t" class="kx-dialog-title">Create task</h2>
     <div class="kx-fieldset">
       <div class="kx-field">
         <label class="kx-field-label" for="f-title">Title</label>
-        <input class="kx-input" name="title" id="f-title" required maxlength="80" placeholder="e.g. Review onboarding copy" aria-describedby="f-err" />
+        <input class="kx-input" name="title" id="f-title" required maxlength="80" placeholder="e.g. Call the customer about the test system" aria-describedby="f-err" />
         <span class="kx-field-error" id="f-err" hidden>Give the task a title.</span>
       </div>
       <div class="row">
@@ -208,6 +212,7 @@
 <script type="module" src="./components/filter-chip/filter-chip.js"></script>
 <script type="module">
 import { setChips } from "./components/filter-chip/filter-chip.js";
+import { statusIcon } from "./components/status-icon/status-icon.js";
 import { ME, TODAY, STATUS, PROJECTS, tasks, isDone, isLate } from "./tasklane/data.js";
 import { $, $$, flow, matches, searching, search, onRedraw } from "./tasklane/shell.js";
 import { taskList } from "./tasklane/tasks.js";
@@ -217,7 +222,7 @@ const at = new URLSearchParams(location.search), slug = s => s.toLowerCase().rep
 let status = (at.get("status") || "").split(",").filter(k => STATUS.some(s => s[1] === k)), project = PROJECTS.find(p => slug(p.name) === at.get("project"))?.name || "", group = GROUPS[at.get("group")] ? at.get("group") : "due";
 const remember = () => {
   const q = Object.entries({ status: status.join(","), project: project && slug(project), group: group === "due" ? "" : group, layout: list.board && "board" }).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`).join("&");
-  history.replaceState(null, "", location.pathname + (q && `?${q}`));
+  history.replaceState(history.state, "", location.pathname + (q && `?${q}`));
 };
 
 /* What a task typed into a group starts with. Nothing starts overdue or completed. */
@@ -255,6 +260,7 @@ $("#project-menu").innerHTML = ["", ...PROJECTS.map(p => p.name)].map(n => `<li 
 $("#project-dd").addEventListener("kx-menu-select", e => { project = e.detail.item.dataset.project; render(); });
 $("#group-dd").addEventListener("kx-menu-select", e => { group = e.detail.item.dataset.group; render(); });
 $("#clear").addEventListener("click", () => { clear(); $("#page-title").focus(); });
+for (const chip of $$("#chips .kx-chip")) chip.insertAdjacentHTML("afterbegin", statusIcon(chip.dataset.value));
 setChips($("#chips"), status);
 $("#chips").addEventListener("kx-chip-change", e => { status = e.detail.values; render(); });
 onRedraw(render);

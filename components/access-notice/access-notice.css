@@ -1,0 +1,23 @@
+/* Kinetic — Access Notice (your role does not allow this, and what you can do) */
+.kx-access-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--kx-access-notice-gap);
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--kx-access-notice-padding);
+  border-radius: var(--kx-access-notice-radius);
+  background: var(--kx-color-bg-muted);
+  color: var(--kx-color-fg-default);
+  font-family: var(--kx-font-family-sans);
+  font-size: var(--kx-access-notice-font-size);
+  line-height: var(--kx-font-leading-normal);
+}
+.kx-access-notice > svg { flex: none; margin-block-start: 3px; }
+.kx-access-notice-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.kx-access-notice-text > p { margin: 0; }
+.kx-access-notice-title { font-weight: var(--kx-font-weight-semibold); }
+.kx-access-notice-body { color: var(--kx-color-fg-muted); }
+.kx-access-notice-actions { display: flex; flex-wrap: wrap; gap: var(--kx-space-2); margin-block-start: var(--kx-space-3); }
+@media (pointer: coarse) { .kx-access-notice-actions > .kx-btn { height: 44px; } }
+@media (forced-colors: active) { .kx-access-notice { border: 1px solid CanvasText; } }

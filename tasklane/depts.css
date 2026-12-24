@@ -1,0 +1,74 @@
+/* Departments (depts.js, departments.html). Loaded last. */
+
+/* Each has a colour of its own, at least 3:1 on every surface, for the dot and a light tint behind the name. The name is always there and in the colour of the text. */
+.dept { --dept: var(--muted); }
+[data-dept="sales"] { --dept: light-dark(#2563c9, #7fb0ff); }
+[data-dept="pre-sales-solutions"] { --dept: light-dark(#7a45c4, #c2a2ff); }
+[data-dept="partner-management"] { --dept: light-dark(#0e7c7b, #4fc9c4); }
+[data-dept="delivery"] { --dept: light-dark(#b4500b, #ffa45c); }
+[data-dept="customer-success"] { --dept: light-dark(#2e7d32, #7ccb7f); }
+[data-dept="marketing"] { --dept: light-dark(#be2f76, #ff92c2); }
+[data-dept="finance"] { --dept: light-dark(#7d6608, #dcc04a); }
+.kx-badge.dept { gap: 6px; max-width: 100%; height: 22px; padding: 0 8px 0 7px; background: color-mix(in srgb, var(--dept) 13%, var(--card)); color: var(--text); font-size: 12px; font-weight: 500; line-height: 22px; letter-spacing: 0; text-decoration: none; text-transform: none; }
+.kx-badge.dept::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 3px; background: var(--dept); }
+a.kx-badge.dept:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (hover: hover) { a.kx-badge.dept:hover { text-decoration: underline; text-underline-offset: 3px; } }
+@media (forced-colors: active) { .kx-badge.dept { border: 1px solid CanvasText; } .kx-badge.dept::before { background: var(--dept); forced-color-adjust: none; } }
+.depts { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+
+/* A person to pick: the name, and under it the departments. */
+.member { display: grid; gap: 4px; min-width: 0; padding-block: 2px; }
+.kx-menu-item:has(> .member) > .kx-avatar, .kx-menu-item:has(> .member)::before { align-self: start; } .kx-menu-item:has(> .member)[role="menuitemradio"]::before { margin-top: 8px; }
+.props li:has(.member, .dept) { padding: 0; }
+.props .kx-menu-trigger .dept { display: inline-block; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; } .props .kx-menu-trigger .dept::before { display: inline-block; margin-inline-end: 6px; }
+:is(.tasks, .props) .kx-menu-list { position: fixed; inset: 0 auto auto 0; } /* until its place is worked out: the focus on someone far down the list would scroll the page, and that closes the menu */
+#person-menu { width: max-content; max-width: calc(100vw - 32px); max-height: min(27rem, 64dvh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+
+/* A touch rail is too tall for the account next to them in a short window; the top bar has the same menu. */
+@media (30em <= width < 74em) and (height < 40em) and (pointer: coarse) { .me { display: none; } .side { overflow-y: auto; } }
+
+/* Profile and hover card */
+.profile-head .depts { margin-top: 8px; } .profile-head .depts a { position: relative; } @media (pointer: coarse) { .profile-head .depts { gap: 22px 8px; padding-block: 4px; } .profile-head .depts a::after { content: ""; position: absolute; inset: -11px -2px; } }
+.kx-hover-card .depts { margin-bottom: 4px; }
+
+/* Settings */
+.set-depts { min-width: 0; margin: 0; padding: 0; border: 0; } .set-depts legend { padding: 0; } .set-depts .kx-field-hint { display: block; margin: 0; }
+.set-depts > div { display: flex; flex-wrap: wrap; gap: 0 20px; margin-block: 4px; } .set-depts .kx-check { display: inline-flex; align-items: center; min-height: var(--h); } .set-depts .kx-field-error[hidden], #main-field[hidden] { display: none; }
+.set-fields .set-depts { grid-column: 1 / -1; }
+
+/* Every department: a row for each. What it is called, who is in it and four numbers; under that what it is working on. */
+.dept-list { margin: -16px 0; padding: 0; list-style: none; }
+.dept-list > li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.dept-list > li:last-child { border-bottom: 0; }
+.dept-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .dept-name small, .dept-now, .dept-who { color: var(--muted); font-size: 12px; }
+.dept-name a::after { content: ""; position: absolute; inset: 0 -8px; border-radius: var(--r-ctl); } .dept-name a.kx-badge:focus-visible { outline: 0; } .dept-name a:focus-visible::after { outline: 2px solid var(--ink); outline-offset: -2px; }
+.dept-who { display: flex; align-items: center; gap: 8px; min-width: 0; } .dept-who .kx-avatar-group { flex: none; --kx-avatar-group-overlap: 2px; }
+.dept-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.dept-nums dt { color: var(--muted); font-size: 12px; } .dept-nums dd { margin: 0; font-weight: 600; } .dept-nums [data-none] dd { color: var(--muted); font-weight: 400; } .dept-nums [data-late] dd { color: var(--bad); }
+.dept-nums > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.dept-now { margin: 0; overflow-wrap: anywhere; }
+@container card (width >= 40rem) {
+  .dept-list > li { grid-template-columns: minmax(12rem, 1fr) 21rem; align-items: center; }
+  .dept-name { grid-area: 1 / 1; } .dept-who { grid-area: 2 / 1; } .dept-nums { grid-area: 1 / 2 / span 2; } .dept-now { grid-area: 3 / 1 / auto / -1; }
+}
+@container card (width >= 60rem) {
+  .dept-list > li { grid-template-columns: 13rem minmax(0, 1fr) 22rem; } .dept-who { grid-area: 1 / 2; } .dept-nums { grid-area: 1 / 3 / span 2; } .dept-now { grid-area: 2 / 2; } .dept-name { align-self: start; padding-top: 1px; }
+}
+
+/* One department: its people, what is blocked and what is due, then all of its work. */
+.dept-page { display: grid; gap: 12px; align-items: start; } .dept-page[hidden] { display: none; }
+.kx-breadcrumb li[hidden] { display: none; }
+.dept-page > .card { height: 100%; } .dept-page > #list { grid-column: 1 / -1; height: auto; }
+@container page (width >= 36rem) { .dept-page { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dept-page > #people { grid-column: 1 / -1; } }
+@container page (width >= 60rem) { .dept-page { grid-template-columns: repeat(6, minmax(0, 1fr)); } .dept-page > :is(#people, #blocked, #due) { grid-column: span 2; } .dept-page > :is(#asks, #posts) { grid-column: span 3; } }
+.card-more { margin: 12px 0 0; } .card-more a { color: inherit; text-underline-offset: 3px; } @media (pointer: coarse) { .card-more a { display: inline-flex; align-items: center; min-height: 44px; } }
+#posts .lines p { grid-column: 1 / -1; margin: 0; } #posts .lines [data-stuck] { color: var(--bad); font-weight: 600; }
+.head h1[data-dept] { display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere; } .head h1[data-dept]::before { content: ""; flex: none; width: 14px; height: 14px; border-radius: 5px; background: var(--dept); }
+.lines { margin: 8px 0 0; padding: 0; list-style: none; } .lines li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 9px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; } .lines li:last-child { border-bottom: 0; padding-bottom: 0; }
+.lines small, .lines .with-dept { color: var(--muted); font-size: 12px; } .lines li > small:nth-child(2) { text-align: end; white-space: nowrap; line-height: 1.6; } .lines small[data-late] { color: var(--bad); font-weight: 600; }
+.lines .with-dept { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; } .lines .with-dept > * { position: relative; z-index: 1; }
+@media (pointer: coarse) { .lines a.dept::after { content: ""; position: absolute; inset: -5px -2px; } }
+@media (hover: hover) { .lines li:hover > .t-open { text-decoration: underline; text-underline-offset: 3px; } }
+.lines.who li { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; } .lines.who li > div { display: grid; gap: 2px; } .lines.who .depts { align-items: center; margin-top: 2px; } .lines.who b { font-weight: 600; }
+.dept-page .card h3 { margin: 14px 0 0; color: var(--muted); font-size: 12px; font-weight: 500; } .dept-page h3 + .lines { margin-top: 0; }
+@container page (36rem <= width < 60rem) { .lines.who { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; } .lines.who li { align-items: start; border: 0; } }

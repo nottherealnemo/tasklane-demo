@@ -1,0 +1,47 @@
+/* Kinetic — Prompt Composer (a growing text box with Send, which becomes Stop) */
+.kx-prompt-composer {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  border: var(--kx-prompt-composer-border-width) solid var(--kx-color-border-control);
+  border-radius: var(--kx-prompt-composer-radius);
+  background: var(--kx-color-bg-elevated);
+  color: var(--kx-color-fg-default);
+  font-family: var(--kx-font-family-sans);
+  cursor: text;
+  transition: border-color var(--kx-duration-fast) var(--kx-easing-standard), box-shadow var(--kx-duration-fast) var(--kx-easing-standard);
+}
+.kx-prompt-composer:hover { border-color: var(--kx-color-border-control-hover); }
+.kx-prompt-composer:has(.kx-prompt-composer-input:focus-visible) { border-color: var(--kx-color-border-focus); box-shadow: var(--kx-shadow-focus); }
+.kx-prompt-composer-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.kx-prompt-composer-input {
+  box-sizing: border-box;
+  width: 100%;
+  field-sizing: content;
+  max-height: var(--kx-prompt-composer-maxHeight);
+  margin: 0;
+  padding: var(--kx-prompt-composer-padding) var(--kx-prompt-composer-padding) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--kx-prompt-composer-font-size);
+  line-height: var(--kx-font-leading-normal);
+  resize: none;
+  overflow-y: auto;
+}
+.kx-prompt-composer-input::placeholder { color: var(--kx-color-fg-subtle); opacity: 1; }
+.kx-prompt-composer-input:focus { outline: none; }
+.kx-prompt-composer:has(.kx-prompt-composer-input:disabled) { background: var(--kx-color-bg-muted); cursor: not-allowed; }
+.kx-prompt-composer-input:disabled { color: var(--kx-color-fg-disabled); cursor: not-allowed; }
+.kx-prompt-composer-bar { display: flex; align-items: center; justify-content: flex-end; gap: var(--kx-space-3); padding: var(--kx-space-2); }
+.kx-prompt-composer-hint { flex: 1; min-width: 0; padding-inline-start: var(--kx-space-1); color: var(--kx-color-fg-subtle); font-size: var(--kx-font-size-caption); line-height: 1.35; }
+.kx-prompt-composer-bar > .kx-btn[type="submit"] { flex: none; width: var(--kx-button-height-sm); padding: 0; }
+@media (pointer: coarse) {
+  .kx-prompt-composer-hint[data-keys] { display: none; } /* about keys a touch keyboard does not have */
+  .kx-prompt-composer-input { font-size: max(16px, var(--kx-prompt-composer-font-size)); } /* smaller makes iOS zoom the page */
+  .kx-prompt-composer-bar > .kx-btn[type="submit"] { width: 44px; height: 44px; }
+}
+@media (forced-colors: active) { .kx-prompt-composer:has(.kx-prompt-composer-input:focus-visible) { outline: 2px solid Highlight; } }
+@media (prefers-reduced-motion: reduce) { .kx-prompt-composer { transition: none; } }

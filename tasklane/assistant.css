@@ -1,0 +1,25 @@
+/* The assistant's button and what Tasklane adds to the Kinetic Chat Panel (assistant.js). Text and controls have the sizes of the pages. */
+.kx-chat-panel { --kx-chat-message-font-size: 13px; --kx-prompt-composer-font-size: 13px; --kx-prompt-suggestions-font-size: 13px; --kx-source-card-font-size: 13px; --kx-action-confirmation-font-size: 13px; --kx-access-notice-font-size: 13px; --kx-button-height-sm: var(--h); --kx-font-size-body-sm: 13px; font-size: 13px; line-height: 1.45; }
+.assistant-open { position: relative; }
+.assistant-open[data-unread]::after { position: absolute; top: 4px; right: 4px; background: var(--kx-color-fg-default); }
+.assistant-open[aria-expanded="true"] { background: var(--kx-color-bg-muted); }
+.assistant-role { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 12px; padding: 10px 16px; border-block-end: 1px solid var(--line); }
+.assistant-role label { font-weight: 600; }
+.assistant-role :is(details, p) { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 12px; }
+.assistant-role summary { width: fit-content; min-height: 24px; align-content: center; color: var(--text); cursor: pointer; border-radius: var(--kx-radius-sm); }
+.assistant-role dl { display: grid; gap: 4px; margin: 4px 0 2px; }
+.assistant-role dl > div { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 10px; }
+.assistant-role dt { color: var(--text); font-weight: 500; }
+.assistant-role dd { margin: 0; }
+.kx-chat-panel .kx-conversation:has(.kx-conversation-empty:not([hidden])) .kx-conversation-jump { display: none; } /* nothing has been said yet */
+@media (pointer: coarse) { .assistant-role summary { min-height: 44px; } }
+@media (width < 48em) { .assistant-open { width: var(--h); padding: 0; } .assistant-open > span { display: none; } }
+/* Entries of the Work log to say yes to, see filing.js. */
+.filing { display: grid; gap: 10px; width: 100%; outline: 0; }
+.filing > .kx-btn { justify-self: start; }
+.filing > .kx-btn[hidden] { display: none; }
+/* Toasts make room for the panel, or on a phone sit at its top, clear of the text box. */
+@media (width > 640px) { body:has(> .kx-chat-panel[open]) .kx-toast-region { right: calc(var(--kx-chat-panel-width) + 2 * var(--kx-chat-panel-inset)); width: min(var(--kx-toast-width), 100vw - var(--kx-chat-panel-width) - 3 * var(--kx-chat-panel-inset)); } }
+.kx-chat-panel > .kx-toast-region { inset: calc(60px + env(safe-area-inset-top)) 12px auto; width: auto; }
+@media (max-width: 640px) { .kx-chat-panel-header { padding-block-start: max(var(--kx-space-3), env(safe-area-inset-top)); } .kx-chat-panel { height: calc(100dvh - var(--kb, 0px)); } }
+@media (height < 40em) { .assistant-role p { display: none; } } /* a low window keeps the room for the answers; the panel's note is also in the answer to "my role" */

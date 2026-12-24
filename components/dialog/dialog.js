@@ -8,7 +8,10 @@
  * A press that starts and ends on the backdrop closes the dialog with
  * returnValue "dismiss", unless it has data-close-on-overlay="false".
  * Alert Dialog never closes this way.
+ * While an Alert Dialog waits, no other dialog opens over it (window-layers.js).
  */
+import "../window-layers/window-layers.js";
+
 const TABBABLE =
   "a[href], area[href], button:not([disabled]), input:not([disabled]):not([type='hidden']), " +
   "select:not([disabled]), textarea:not([disabled]), summary, iframe, [contenteditable='true'], [tabindex]";
@@ -74,8 +77,8 @@ export function initDialogs(root = document) {
       const dlg = sel && root.querySelector(sel);
       if (!(dlg instanceof HTMLDialogElement)) return;
       const restoreTo = opener;
-      dlg.addEventListener("close", () => restoreTo.focus(), { once: true });
       dlg.showModal();
+      if (dlg.open) dlg.addEventListener("close", () => restoreTo.focus(), { once: true });
     });
   }
 }

@@ -1,0 +1,35 @@
+/* Kinetic — Reactions (who answered with which emoji, as toggle buttons with counts) */
+.kx-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kx-reactions-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kx-reaction {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kx-space-1);
+  min-width: 0;
+  height: var(--kx-reactions-height);
+  padding: 0 var(--kx-reactions-paddingX);
+  border: var(--kx-border-thin) solid var(--kx-color-border-strong);
+  border-radius: var(--kx-reactions-radius);
+  background: var(--kx-color-bg-elevated);
+  color: var(--kx-color-fg-default);
+  font: var(--kx-font-weight-medium) var(--kx-reactions-font-size)/1 var(--kx-font-family-sans);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.kx-reaction > [aria-hidden] { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: 1.15em; }
+.kx-reaction[aria-pressed="true"] {
+  border-color: var(--kx-color-action-bg);
+  background: var(--kx-color-accent-bg);
+  font-weight: var(--kx-font-weight-semibold);
+}
+@media (hover: hover) { .kx-reaction:hover { background: var(--kx-color-bg-muted); } }
+.kx-reaction:focus-visible { outline: 2px solid var(--kx-color-border-focus); outline-offset: 2px; }
+@media (pointer: coarse) { .kx-reaction { height: 44px; min-width: 44px; justify-content: center; } }
+@media (forced-colors: active) { .kx-reaction[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; } }

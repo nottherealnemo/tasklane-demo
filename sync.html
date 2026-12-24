@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+<script>/* A browser can refuse storage. Then nothing is remembered, but everything works. */
+for (const k of ["localStorage", "sessionStorage"]) try { window[k].length; } catch { Object.defineProperty(window, k, { value: { getItem: () => null, setItem() {}, removeItem() {} } }); }
+{ const t = localStorage.getItem("tasklane.theme"); if (t) document.documentElement.dataset.theme = t; }
+/* The content waits, unseen, until its own script has drawn it. A new page also takes a moment to be laid out, and a click made then, or
+   pressed on the old page and let go on this one, would be lost. The navigation keeps its place from page to page, so tasklane/leave.js
+   says where its links were and such a click still counts. Written into the page, as a file would come too late. */
+{
+  const root = document.documentElement, KEY = "tasklane.leaving", RAIL = "tasklane.rail";
+  let { to, links = [], held } = JSON.parse(sessionStorage.getItem(KEY)) || {}, pressed = null, passing = false, taken = false; // held: the link still pressed on the old page, or "" for a press elsewhere
+  const rail = sessionStorage.getItem(RAIL), start = performance.now(); sessionStorage.removeItem(KEY);
+  const early = () => links.length && "arriving" in root.dataset; // nothing of this page counts before it is styled and drawn: what is under the pointer then is not where it will be
+  const at = e => !early() ? e.target.closest?.(".nav a")?.href.replace(/#top$/, "") : links.find(([, left, top, right, bottom]) => e.clientX >= left && e.clientX <= right && e.clientY >= top && e.clientY <= bottom)?.[0];
+  const go = url => {
+    const here = location.href.split("#")[0], same = url.split("#")[0] === here;
+    if (same && !passing) { if (url !== here) location.replace(url); return; }
+    passing = url; root.dataset.arriving = "";
+    location.replace(url); // this page was only on the way, so Back does not stop here
+    if (same && url !== here) location.reload(); // back to a part of this page: that alone does not stop the page on its way in
+    setTimeout(() => { passing = false; delete root.dataset.arriving; }, 3000); // if that page never comes
+  };
+  root.dataset.arriving = ""; addEventListener("DOMContentLoaded", () => { if (!passing) delete root.dataset.arriving; });
+  addEventListener("pagehide", () => { // the page after this one needs the same help, but is not sent on to the same place twice
+    if (!passing) return;
+    sessionStorage.setItem(KEY, JSON.stringify({ to: passing === to ? undefined : passing, held, links })); if (rail) sessionStorage.setItem(RAIL, rail);
+  });
+  if (to && to !== location.href && performance.getEntriesByType("navigation")[0].type === "navigate") go(to); // clicked last, but too late for the old page to go there
+  addEventListener("pointerdown", e => { pressed = e.target.closest?.("a"); held = at(e) || ""; }, true);
+  addEventListener("pointerup", e => {
+    const from = held; held = undefined; taken = false; // each release answers for its own click only
+    if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    taken = early(); if (!taken && (performance.now() - start > 1000 || pressed && pressed === e.target.closest?.("a"))) return; // the last: a whole click, on this page
+    const link = at(e); if (link && (from ?? link) === link) go(link); // not a drag from somewhere else that ends on it
+  }, true);
+  addEventListener("pointercancel", () => held = undefined, true);
+  addEventListener("click", e => { if (taken && e.detail) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); // detail: not from a key
+}
+</script>
+<link rel="expect" href="#post" blocking="render" />
+<title>Sync · Tasklane, a Kinetic example</title>
+<link rel="preload" href="./dist/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23141414'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./dist/tokens.css" />
+<link rel="stylesheet" href="./components/button/button.css" />
+<link rel="stylesheet" href="./components/avatar/avatar.css" />
+<link rel="stylesheet" href="./components/breadcrumb/breadcrumb.css" />
+<link rel="stylesheet" href="./components/checkbox/checkbox.css" />
+<link rel="stylesheet" href="./components/dialog/dialog.css" />
+<link rel="stylesheet" href="./components/field/field.css" />
+<link rel="stylesheet" href="./components/input/input.css" />
+<link rel="stylesheet" href="./components/select/select.css" />
+<link rel="stylesheet" href="./components/dropdown-menu/dropdown-menu.css" />
+<link rel="stylesheet" href="./components/filter-chip/filter-chip.css" />
+<link rel="stylesheet" href="./components/empty-state/empty-state.css" />
+<link rel="stylesheet" href="./components/toast/toast.css" />
+<link rel="stylesheet" href="./components/popover/popover.css" />
+<link rel="stylesheet" href="./components/hover-card/hover-card.css" />
+<link rel="stylesheet" href="./components/status-icon/status-icon.css" />
+<link rel="stylesheet" href="./components/alert-dialog/alert-dialog.css" />
+<link rel="stylesheet" href="./components/progress/progress.css" />
+<link rel="stylesheet" href="./components/command-palette/command-palette.css" />
+<link rel="stylesheet" href="./components/textarea/textarea.css" />
+<link rel="stylesheet" href="./components/sheet/sheet.css" />
+<link rel="stylesheet" href="./components/emoji-picker/emoji-picker.css" />
+<link rel="stylesheet" href="./components/reactions/reactions.css" />
+<link rel="stylesheet" href="./components/attachment/attachment.css" />
+<link rel="stylesheet" href="./components/image-viewer/image-viewer.css" />
+<link rel="stylesheet" href="./components/link-card/link-card.css" />
+<link rel="stylesheet" href="tasklane/shell.css" />
+<link rel="stylesheet" href="./components/radio-group/radio-group.css" />
+<link rel="stylesheet" href="tasklane/detail.css" />
+<link rel="stylesheet" href="tasklane/sync.css" />
+<link rel="stylesheet" href="./components/badge/badge.css" />
+<link rel="stylesheet" href="tasklane/depts.css" />
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side" aria-label="Workspace navigation">
+    <a class="brand" href="./"><span class="brand-mark"><svg class="i" data-lucide="list-checks" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg></span><span class="brand-text">Tasklane</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="./" aria-label="Overview"><svg class="i" data-lucide="house" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Overview</span></a>
+      <a href="inbox.html" aria-label="Inbox"><svg class="i" data-lucide="inbox" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span>Inbox</span><i class="count num" aria-hidden="true"></i></a>
+      <a href="requests.html" aria-label="Requests"><svg class="i" data-lucide="workflow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg><span>Requests</span></a>
+      <a href="sync.html" aria-current="page" aria-label="Sync"><svg class="i" data-lucide="refresh-cw" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg><span>Sync</span></a>
+      <a href="my-tasks.html" aria-label="My tasks"><svg class="i" data-lucide="square-check-big" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 10.656V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.344"/><path d="m9 11 3 3L22 4"/></svg><span>My tasks</span></a>
+      <a href="worklog.html" aria-label="Work log"><svg class="i" data-lucide="clock" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>Work log</span></a>
+      <a href="tasks.html" aria-label="Tasks"><svg class="i" data-lucide="list" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg><span>Tasks</span></a>
+      <a href="projects.html" aria-label="Projects"><svg class="i" data-lucide="folder" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span>Projects</span></a>
+      <a href="departments.html" aria-label="Departments"><svg class="i" data-lucide="building-complex" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/></svg><span>Departments</span></a>
+      <a href="status.html" aria-label="Status"><svg class="i" data-lucide="chart-column" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><span>Status</span></a>
+      <a href="activity.html" aria-label="Activity"><svg class="i" data-lucide="message-square" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></svg><span>Activity</span></a>
+    </nav>
+    <div class="me"><div class="kx-menu account" data-kx-menu><button class="kx-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="acc-side" aria-label="Account, Mai Nguyen"><span class="kx-avatar" data-me="initial" aria-hidden="true">M</span><span class="me-text"><span class="line"><b data-me="name">Mai Nguyen</b></span><span class="role line" data-me="role">Solutions consultant</span></span></button>
+            <ul class="kx-menu-list" id="acc-side" role="menu" aria-label="Account" hidden>
+              <li role="none"><a class="kx-menu-item" role="menuitem" href="profile.html?person=MN">Your profile</a></li>
+              <li role="none"><a class="kx-menu-item" role="menuitem" href="settings.html">Settings</a></li>
+              <li class="kx-menu-separator" role="separator"></li>
+              <li class="group" role="none">Theme</li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-choice="system">Match system</button></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="light">Light</button></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="dark">Dark</button></li>
+            </ul></div></div>
+  </aside>
+  <script>{ // on a phone the tab bar scrolls: it stays where it was on the page before (leave.js), and moves only if this page's own tab would be cut off
+    const nav = document.querySelector(".nav"), on = nav.querySelector("[aria-current]"), was = sessionStorage.getItem("tasklane.tabs"), left = on && on.offsetLeft - nav.offsetLeft, over = on && left + on.offsetWidth - nav.clientWidth;
+    if (was !== null) nav.scrollLeft = was;
+    if (on) nav.scrollLeft = was === null ? (left + over) / 2 : Math.min(left, Math.max(over, nav.scrollLeft));
+  }</script>
+  <script>document.querySelector(".nav .count").textContent = sessionStorage.getItem("tasklane.unread");
+  try { // your own name and photo, from the first frame; account.js does the rest
+    const { v, name, display, role, photo } = JSON.parse(localStorage.getItem("tasklane.me")), put = (what, ...now) => document.querySelector(`.me [data-me=${what}]`).replaceChildren(...now);
+    if (v === 1) { put("name", display || name); put("role", role); if (photo.startsWith("data:image/jpeg;base64,")) put("initial", Object.assign(new Image(), { src: photo, alt: "" })); else put("initial", [...(display || name)][0]); }
+  } catch {}
+  if (sessionStorage.getItem("tasklane.rail")) { document.getElementById("side").dataset.open = sessionStorage.getItem("tasklane.rail"); sessionStorage.removeItem("tasklane.rail"); }
+  if (sessionStorage.getItem("tasklane.toasts")) { document.body.insertAdjacentHTML("beforeend", sessionStorage.getItem("tasklane.toasts")); sessionStorage.removeItem("tasklane.toasts"); } // a toast on its way here is in the first picture; undo.js makes it work</script>
+
+  <main class="main">
+    <div class="scroll">
+      <p class="sr" role="status" id="status-text"></p>
+      <header class="topbar" id="top">
+        <nav class="kx-breadcrumb" aria-label="Breadcrumb"><ol><li><a href="./">Tasklane</a></li><li><span aria-current="page">Sync</span></li></ol></nav>
+        <div class="top-end">
+          <label class="search"><svg class="i" data-lucide="search" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><span class="sr">Search updates</span><input id="q" type="search" placeholder="Search updates…" autocomplete="off" /><span class="keycap" aria-hidden="true">/</span></label><span class="sr" id="search-help">Filters what happened as you type. Press slash or Control K to jump here, Escape to clear.</span>
+          <div class="kx-popover-wrap" data-align="end"><button class="kx-btn kx-popover-trigger" data-intent="ghost" data-icon type="button" id="bell" aria-haspopup="dialog" aria-expanded="false" aria-controls="notes" aria-label="Notifications, 2 new"><svg class="i" data-lucide="bell" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><span class="ping" id="ping"></span></button>
+            <div class="kx-popover notes" id="notes" role="dialog" aria-labelledby="notes-t" hidden>
+              <div class="notes-head"><h2 class="kx-popover-title" id="notes-t">Notifications</h2><button class="kx-btn" data-intent="ghost" type="button" id="read-all">Mark all read</button></div>
+              <ul id="note-list"></ul>
+            </div></div>
+          <div class="kx-menu account" data-kx-menu data-align="end"><button class="kx-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="acc-top" aria-label="Account, Mai Nguyen"><span class="kx-avatar" data-size="sm" data-me="initial" aria-hidden="true">M</span></button>
+            <ul class="kx-menu-list" id="acc-top" role="menu" aria-label="Account" hidden>
+              <li class="who" role="none"><p><b data-me="name">Mai Nguyen</b></p><p class="role" data-me="role">Solutions consultant</p></li>
+              <li role="none"><a class="kx-menu-item" role="menuitem" href="profile.html?person=MN">Your profile</a></li>
+              <li role="none"><a class="kx-menu-item" role="menuitem" href="settings.html">Settings</a></li>
+              <li class="kx-menu-separator" role="separator"></li>
+              <li class="group" role="none">Theme</li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-choice="system">Match system</button></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="light">Light</button></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="dark">Dark</button></li>
+            </ul></div>
+        </div>
+      </header>
+
+      <div class="head">
+        <div>
+          <h1 id="page-title" tabindex="-1">Sync</h1>
+          <p class="sub" id="summary"></p>
+        </div>
+        <div class="head-actions"><button class="kx-btn" data-intent="primary" type="button" id="new"><svg class="i" data-lucide="plus" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Post update</button></div>
+      </div>
+
+      <div class="needs">
+        <section class="card" id="blocked" aria-labelledby="blocked-t">
+          <div class="card-head"><h2 id="blocked-t">Blocked <span class="num count-left"></span></h2></div>
+          <ul class="posts"></ul><p class="none" hidden>No department has said it is blocked.</p>
+          <div id="waits"><h3 id="waits-t">Tasks waiting for another department</h3><ul class="posts" aria-labelledby="waits-t"></ul><button class="kx-btn more" data-intent="ghost" type="button" id="waits-more" aria-expanded="false"></button></div>
+        </section>
+        <section class="card" id="help" aria-labelledby="help-t">
+          <div class="card-head"><h2 id="help-t">Help needed <span class="num count-left"></span></h2></div>
+          <ul class="posts"></ul><p class="none" hidden>No department is asking for help.</p>
+          <div id="open"><h3 id="open-t">Requests nobody has answered</h3><ul class="posts" aria-labelledby="open-t"></ul></div>
+        </section>
+      </div>
+
+      <div class="filters" role="group" aria-label="Filters">
+        <div class="kx-chip-group" role="group" aria-label="Kind" data-kx-filter-chips data-overflow="scroll" id="chips">
+          <button type="button" class="kx-chip" aria-pressed="false" data-value="update"><span class="kx-chip-label">Updates</span><span class="kx-chip-count"></span></button>
+          <button type="button" class="kx-chip" aria-pressed="false" data-value="request"><span class="kx-chip-label">Requests</span><span class="kx-chip-count"></span></button>
+          <button type="button" class="kx-chip" aria-pressed="false" data-value="task"><span class="kx-chip-label">Tasks</span><span class="kx-chip-count"></span></button>
+          <button type="button" class="kx-chip-clear" data-chip-clear>Clear</button>
+        </div>
+        <div class="pickers">
+          <div class="kx-menu" data-kx-menu data-align="end" id="dept-dd"><button class="kx-btn kx-menu-trigger" data-intent="secondary" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="dept-menu"><span><span class="sr">Department: </span><span id="dept-label"></span></span><svg class="i" data-lucide="chevron-down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
+            <ul class="kx-menu-list" role="menu" aria-label="Department" hidden id="dept-menu"></ul></div>
+        </div>
+      </div>
+
+      <section class="card happened" id="list" aria-label="What happened">
+        <div id="days"></div>
+        <div class="kx-empty-state" id="empty" hidden>
+          <span class="kx-empty-state-icon" aria-hidden="true"><svg class="i" data-lucide="refresh-cw" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></span>
+          <h2 class="kx-empty-state-title">Nothing matches</h2>
+          <p class="kx-empty-state-body">Try another search, or clear the filters.</p>
+          <div class="kx-empty-state-actions"><button class="kx-btn" data-intent="secondary" type="button" id="clear">Clear filters</button></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<dialog id="post" class="kx-dialog" data-size="sm" aria-labelledby="post-t" data-close-on-overlay="false">
+  <form method="dialog" class="kx-dialog-panel" id="post-form" novalidate>
+    <h2 id="post-t" class="kx-dialog-title"></h2>
+    <div class="kx-fieldset">
+      <div class="kx-field" id="p-dept-field"><label class="kx-field-label" for="p-dept">Department</label><select class="kx-select" id="p-dept" name="dept"></select></div>
+      <fieldset class="kx-radio-group" role="radiogroup" aria-labelledby="p-kind"><legend id="p-kind" class="kx-radio-legend">Kind</legend><div class="kinds">
+        <label class="kx-radio"><input type="radio" name="kind" value="update" class="kx-radio-input" /><span class="kx-radio-dot" aria-hidden="true"></span><span class="kx-radio-label">Update</span></label><label class="kx-radio"><input type="radio" name="kind" value="blocked" class="kx-radio-input" /><span class="kx-radio-dot" aria-hidden="true"></span><span class="kx-radio-label">Blocked</span></label><label class="kx-radio"><input type="radio" name="kind" value="help" class="kx-radio-input" /><span class="kx-radio-dot" aria-hidden="true"></span><span class="kx-radio-label">Help needed</span></label>
+      </div></fieldset>
+      <div class="kx-field"><label class="kx-field-label" for="p-text">What should the others know?</label><textarea class="kx-textarea" id="p-text" name="text" rows="4" maxlength="280" required aria-describedby="p-err p-left"></textarea><span class="kx-field-error" id="p-err" hidden>Write a line or two first.</span><span class="kx-field-hint num" id="p-left"></span></div>
+      <div class="kx-field" id="p-from-field" hidden><label class="kx-field-label" for="p-from">Help from</label><select class="kx-select" id="p-from" name="from"></select></div>
+      <div class="kx-field"><label class="kx-field-label" for="p-task">Task (optional)</label><select class="kx-select" id="p-task" name="task"></select></div>
+    </div>
+    <footer class="kx-dialog-footer"><button class="kx-btn" data-intent="ghost" type="button" id="p-cancel">Cancel</button><button class="kx-btn" data-intent="primary" type="submit" value="post"></button></footer>
+  </form>
+</dialog>
+
+<script type="module" src="./components/dialog/dialog.js"></script>
+<script type="module" src="./components/dropdown-menu/dropdown-menu.js"></script>
+<script type="module" src="./components/popover/popover.js"></script>
+<script type="module" src="./components/filter-chip/filter-chip.js"></script>
+<script type="module">
+import { setChips } from "./components/filter-chip/filter-chip.js";
+import { ME, DEPTS, team, people, tasks, byKey, story, ago, when, dayOf, moment, isDone, waitsFor, change, revert, esc, onTalk } from "./tasklane/data.js";
+import { $, $$, flow, matches, searching, search, onRedraw, openDialog, toast } from "./tasklane/shell.js";
+import { taskDetail } from "./tasklane/detail.js";
+import { plainClick } from "./tasklane/leave.js";
+import { name, pic, entry, about, quote } from "./tasklane/people.js";
+import { keyLink, withKeys } from "./tasklane/parts.js";
+import { requests, keyOf, isAsked, myDepts } from "./tasklane/requests.js";
+import { taskOptions, dueOf } from "./tasklane/request-view.js";
+import { TYPES, MOST, updates, update, needs, saveUpdate, removeUpdate, arrive, lastVisit, isNew, caughtUp } from "./tasklane/updates.js";
+import { cleanText } from "./tasklane/shelf.js";
+import { badgeLink, slug } from "./tasklane/depts.js";
+
+const MARK = { blocked: `<svg class="i" data-lucide="triangle-exclamation-point" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`, help: `<svg class="i" data-lucide="hand" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>` };
+const at = new URLSearchParams(location.search);
+let kind = (at.get("kind") || "").split(",").filter(k => ["update", "request", "task"].includes(k)), dept = DEPTS.find(d => slug(d) === at.get("department")) || "";
+const remember = () => { const q = Object.entries({ kind: kind.join(","), department: dept && slug(dept) }).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`).join("&"); history.replaceState(history.state, "", location.pathname + (q && `?${q}`)); };
+arrive();
+
+/* A post, with what you can do about it: offer help with someone else's, or solve, change and delete what your department said. where: the list it is in. */
+const who = id => name(id, id === ME ? "You" : undefined), and = list => list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`;
+const act = (what, text, u, more = "") => `<button class="kx-btn" data-intent="secondary" type="button" data-act="${what}" data-id="${u.id}" ${more}>${text}</button>`;
+function post(u, where) {
+  const t = u.task && byKey(u.task), ours = myDepts().includes(u.dept), asks = u.kind !== "update", open = asks && !u.solved, offer = u.offers.includes(ME), others = u.offers.filter(id => id !== ME);
+  const acts = [open && !ours && act("offer", offer ? "You offered to help" : "I can help", u, `aria-pressed="${offer}"`), open && ours && act("solve", "Mark as solved", u), asks && u.solved && ours && act("unsolve", "Not solved after all", u), u.who === ME && act("edit", "Edit", u) + act("delete", "Delete", u)].filter(Boolean).join("");
+  return `<li data-key="${where}-u${u.id}">${pic(u.who)}<div><p class="by"><b>${badgeLink(u.dept)}</b> <small>${who(u.who)}${where === "l" ? "" : ` · ${when(u)}`}${u.edited ? " · edited" : ""}</small></p><p class="text">${withKeys(esc(u.text))}</p>
+    <p class="meta">${asks && where === "l" ? `<span class="stuck"${u.solved ? "" : ` data-kind="${u.kind}"`}>${MARK[u.kind]}${TYPES.find(k => k[1] === u.kind)[0]}${u.from ? ` from ${badgeLink(u.from)}` : ""}</span>` : u.from ? `<span>Asked of ${badgeLink(u.from)}</span>` : ""}${u.solved ? `<span>Solved, says ${u.solved === ME ? "you" : esc(people[u.solved][0])}</span>` : ""}${t ? `<span>${keyLink(t, `${t.key} ${esc(t.title)}`)}</span>` : ""}${others.length ? `<span>${and(others.map(id => esc(people[id][0])))} can help</span>` : ""}</p>${acts ? `<p class="acts">${acts}</p>` : ""}</div>${where === "l" ? `<small>${when(u)}</small>` : ""}</li>`;
+}
+const DID = { asked: r => `asked ${r.to}`, waiting: r => `asked ${r.to} again`, accepted: () => "accepted the request", declined: () => "declined the request", withdrawn: () => "withdrew the request", progress: () => "started on the request", done: () => "finished the request", assigned: (r, e) => `handed ${e.to === ME ? "you" : people[e.to][0]} the request` }, said = (r, e) => (DID[e.did] || (() => "changed the request"))(r, e);
+const asked = (r, e, i) => `<li data-key="q${r.id}-${i}">${pic(e.who)}<div><p class="by"><b>${name(e.who, e.who === ME ? "You" : undefined)}</b> ${esc(said(r, e))}: <a href="requests.html#${keyOf(r)}">${esc(r.title)}</a></p>${e.note ? `<p class="text">${esc(e.note)}</p>` : ""}<p class="meta"><span class="between">${badgeLink(r.from)} to ${badgeLink(r.to)}</span></p></div><small>${when(e)}</small></li>`;
+
+/* Everything that happened, newest first: posts, what was done with requests, and the Activity of tasks. depts: whose it is. */
+const events = () => [...updates().map(u => ({ ...u, sort: "update", depts: [u.dept], says: [u.text, u.dept, people[u.who][0], u.task].join(" "), html: () => post(u, "l") })),
+  ...requests().flatMap(r => r.log.map((e, i) => ({ who: e.who, at: e.at, made: e.made, i, sort: "request", depts: [r.from, r.to], says: [r.title, r.from, r.to, people[e.who][0], said(r, e), e.note].join(" "), html: () => asked(r, e, i) }))),
+  ...story().map(f => ({ ...f, sort: "task", depts: team[f.who].depts, says: [f.text.replace(/<[^>]+>/g, ""), about(f), quote(f), people[f.who][0]].join(" "), html: () => entry(f, when(f)) }))].sort((a, b) => ago(a) - ago(b) || (b.i || 0) - (a.i || 0));
+const chunks = list => { const out = []; for (const f of list) { const feed = f.sort === "task"; if (out.at(-1)?.feed !== feed) out.push({ feed, of: [] }); out.at(-1).of.push(f); } return out.map(c => `<ul class="${c.feed ? "feed" : "posts"}">${c.of.map(f => f.html()).join("")}</ul>`).join(""); };
+const found = () => events().filter(f => (!dept || f.depts.includes(dept)) && matches(f.says));
+function drawList() {
+  const all = found(), shown = all.filter(f => !kind.length || kind.includes(f.sort)), fresh = shown.filter(isNew), rest = shown.filter(f => !isNew(f)), seen = lastVisit();
+  const news = events().filter(isNew), n = k => news.filter(f => f.sort === k).length, say = (n, one, many) => n ? `${n} ${n === 1 ? one : many}` : "";
+  $("#summary").textContent = `Since your last visit${seen ? ` (${moment(seen)})` : ""}: ${and([say(n("update"), "update", "updates"), say(n("request"), "change to requests", "changes to requests"), say(n("task"), "change to tasks", "changes to tasks")].filter(Boolean)) || "nothing new"}.`;
+  for (const chip of $$("#chips .kx-chip")) { const n = all.filter(f => f.sort === chip.dataset.value).length; chip.querySelector(".kx-chip-count").innerHTML = `${n}<span class="kx-chip-sr"> entries</span>`; if (!n && !kind.includes(chip.dataset.value)) chip.setAttribute("aria-disabled", "true"); else chip.removeAttribute("aria-disabled"); }
+  $("#dept-label").textContent = dept || "All departments"; for (const i of $$("#dept-menu [data-dept]")) i.setAttribute("aria-checked", String(i.dataset.dept === dept));
+  $("#days").innerHTML = (fresh.length ? `<section aria-labelledby="day-new"><div class="catch"><h2 class="day" id="day-new" data-key="g-new">New since your last visit <span class="num">${fresh.length}</span></h2><button class="kx-btn" data-intent="secondary" type="button" id="caught">Mark all as seen</button></div>${chunks(fresh)}</section>` : "")
+    + [...new Set(rest.map(dayOf))].map((day, i) => { const own = rest.filter(f => dayOf(f) === day); return `<section aria-labelledby="day-${i}"><h2 class="day" id="day-${i}" data-key="g-${day}">${day} <span class="num">${own.length}</span></h2>${chunks(own)}</section>`; }).join("");
+  $("#empty").hidden = shown.length > 0; const text = `${shown.length} ${shown.length === 1 ? "entry" : "entries"} shown`; if ($("#status-text").textContent !== text) $("#status-text").textContent = text;
+}
+/* What is stuck now, whenever it was said. The search and the department narrow it too. */
+function drawNeed(id, k, where, part, rows) {
+  const box = $(`#${id}`), own = needs(k).filter(u => (!dept || [u.dept, u.from].includes(dept)) && matches([u.text, u.dept, people[u.who][0], u.task].join(" "))), more = rows();
+  box.querySelector("h2 .num").textContent = own.length + more.length || ""; box.querySelector(".posts").innerHTML = own.map(u => post(u, where)).join(""); box.querySelector(".none").hidden = own.length > 0; $(part).hidden = !more.length; $(`${part} ul`).innerHTML = more.join("");
+}
+const waits = () => tasks.filter(t => !isDone(t)).flatMap(t => waitsFor(t).filter(o => !isDone(o) && o.dept !== t.dept).map(o => [t, o])).filter(([t, o]) => (!dept || [t.dept, o.dept].includes(dept)) && matches([t.key, t.title, t.dept, o.key, o.title, o.dept].join(" ")))
+  .map(([t, o]) => `<li data-key="w-${t.key}-${o.key}">${pic(t.who)}<div><p class="between"><b>${badgeLink(t.dept)}</b> waits for <b>${badgeLink(o.dept)}</b></p><p class="meta"><span>${keyLink(t, `${t.key} ${esc(t.title)}`)}</span><span>needs ${keyLink(o, `${o.key} ${esc(o.title)}`)}</span></p></div></li>`);
+let every = false; const FEW = 3; // so what changed is not far down the page
+$("#waits-more").addEventListener("click", () => { every = !every; render(); });
+const unanswered = () => requests().filter(r => r.status === "waiting" && (!dept || [r.from, r.to].includes(dept)) && matches([r.title, r.why, r.from, r.to].join(" "))).sort((a, b) => isAsked(b) - isAsked(a) || a.due - b.due)
+  .map(r => `<li data-key="o-${r.id}">${pic(r.by)}<div><p class="between"><b>${badgeLink(r.from)}</b> asked ${isAsked(r) ? "your department" : badgeLink(r.to)}: <a href="requests.html#${keyOf(r)}">${esc(r.title)}</a></p><p class="meta"><span>Needed by ${dueOf(r)}</span></p></div></li>`);
+function render(move = flow) {
+  const a = document.activeElement, had = a?.dataset.act && [a.closest("[data-key]")?.dataset.key, a.dataset.act];
+  move($("#blocked"), () => { drawNeed("blocked", "blocked", "b", "#waits", waits); const rows = [...$("#waits ul").children], b = $("#waits-more"); rows.forEach((li, i) => li.hidden = !every && i >= FEW); b.hidden = rows.length <= FEW; b.textContent = every ? "Show fewer" : `Show ${rows.length - FEW} more`; b.setAttribute("aria-expanded", String(every)); }); move($("#help"), () => drawNeed("help", "help", "h", "#open", unanswered)); move($("#list"), drawList); remember();
+  if (had && !a.isConnected) ($(`[data-key="${had[0]}"] [data-act="${had[1]}"]`) || $(`[data-key="${had[0]}"] [data-act]`) || $("#page-title")).focus({ preventScroll: true });
+}
+function clear() { dept = ""; kind = []; if (searching()) search(""); setChips($("#chips"), []); render(); }
+
+const save = (u, next, text) => { const what = saveUpdate(u, next); toast(text, () => { revert(what); }, `update-${u.id}`, what); };
+$(".scroll").addEventListener("click", e => {
+  const b = e.target.closest("[data-act][data-id]"), key = e.target.closest("a[data-task]")?.dataset.task || e.target.closest(".t-open")?.getAttribute("href").match(/task=([A-Z]+-\d+)/)?.[1];
+  if (key && plainClick(e)) { const t = byKey(key), link = e.target.closest("a"), li = link.closest("[data-key]")?.dataset.key, f = li?.startsWith("f-") && events().find(f => `f-${f.id}` === li); if (t) { e.preventDefault(); openTask(t, { comment: f && f.comment, back: () => link.isConnected ? link : $(`[data-key="${li}"] a:not(.person)`) || $("#page-title") }); } return; }
+  if (e.target.closest("#caught")) { const what = caughtUp(); render(); $("#page-title").focus({ preventScroll: true }); toast("Everything is marked as seen", () => { revert(what); render(); }, "visit", what); return; }
+  const u = b && update(+b.dataset.id); if (!u) return; const what = b.dataset.act;
+  if (what === "offer") { const off = u.offers.includes(ME); save(u, { offers: off ? u.offers.filter(id => id !== ME) : [...u.offers, ME] }, off ? "Your offer is taken back" : `${u.dept} can see that you can help`); }
+  else if (what === "solve" || what === "unsolve") save(u, { solved: what === "solve" ? ME : "" }, what === "solve" ? "Marked as solved" : "Marked as not solved");
+  else if (what === "edit") write(u, b); else { const gone = removeUpdate(u); toast("Update deleted", () => revert(gone), `update-${u.id}`, gone); }
+});
+const openTask = taskDetail({ row: () => $("#page-title"), changed: () => render(), save(t, next, text) { const what = change(t, next); render(); toast(text, () => { revert(what); render(); }, t, what); } });
+
+/* Writing one. */
+const form = $("#post-form"); let editing = null; const problem = on => { $("#p-err").hidden = !on; if (on) form.text.setAttribute("aria-invalid", "true"); else form.text.removeAttribute("aria-invalid"); };
+const option = (v, n) => `<option value="${esc(v)}">${esc(n)}</option>`, left = () => { $("#p-left").textContent = `${MOST - form.text.value.length} characters left`; }, helps = () => { $("#p-from-field").hidden = form.kind.value !== "help"; };
+function write(u, b) {
+  form.reset(); editing = u; problem(false); $("#post-t").textContent = u ? "Edit update" : "Post an update"; form.querySelector("[type=submit]").textContent = u ? "Save" : "Post";
+  const own = [...new Set([...u ? [u.dept] : [], ...myDepts()])]; form.dept.innerHTML = own.map(d => option(d, d)).join(""); $("#p-dept-field").hidden = own.length < 2; form.from.innerHTML = option("", "Any department") + DEPTS.filter(d => !own.includes(d)).map(d => option(d, d)).join(""); form.task.innerHTML = taskOptions(u?.task);
+  form.dept.value = u?.dept || own[0]; form.kind.value = u?.kind || "update"; form.text.value = u?.text || ""; form.from.value = u?.from || ""; left(); helps();
+  const key = b.closest("[data-key]")?.dataset.key; openDialog($("#post"), () => b.isConnected ? b : $(`[data-key="${key}"] [data-act="edit"]`) || $("#new"), form.text);
+}
+$("#new").addEventListener("click", e => write(null, e.currentTarget)); $("#p-cancel").addEventListener("click", () => $("#post").close());
+form.addEventListener("input", e => { if (e.target === form.text) { problem(false); left(); } else helps(); });
+form.addEventListener("submit", e => {
+  const text = cleanText(form.text.value, MOST); if (!text) { e.preventDefault(); problem(true); form.text.focus(); return; } const u = editing && update(editing.id), next = { dept: form.dept.value, kind: form.kind.value, text, from: form.kind.value === "help" ? form.from.value : "", task: form.task.value };
+  if (editing && (!u || Object.entries(next).every(([k, v]) => u[k] === v))) return; if (!u && (kind.length || dept || searching())) clear();
+  const what = saveUpdate(u, { ...next, ...u && { edited: Date.now() } }); setTimeout(() => toast(u ? "Update changed" : "Update posted", () => revert(what), `update-${what.sync.id}`, what)); // once the dialog is closed
+});
+
+$("#dept-menu").innerHTML = [["", "All departments"], ...DEPTS.map(d => [d, d])].map(([v, n]) => `<li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" tabindex="-1" data-dept="${v}">${esc(n)}</button></li>`).join("");
+$("#dept-dd").addEventListener("kx-menu-select", e => { dept = e.detail.item.dataset.dept; render(); });
+$("#clear").addEventListener("click", () => { clear(); $("#page-title").focus(); });
+setChips($("#chips"), kind); $("#chips").addEventListener("kx-chip-change", e => { kind = e.detail.values; render(); });
+onRedraw(() => render()); onTalk(() => render());
+render((card, draw) => draw());
+</script>
+</body>
+</html>

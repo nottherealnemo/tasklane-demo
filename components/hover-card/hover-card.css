@@ -1,0 +1,62 @@
+/* Kinetic — Hover Card (a preview of what a link leads to)
+   The wrapper owns hover, so the pointer can move from the link onto the card
+   without it closing (WCAG 1.4.13). */
+.kx-hover-card-wrap { position: relative; display: inline-block; }
+
+.kx-hover-card-trigger {
+  color: var(--kx-color-link);
+  border-radius: var(--kx-radius-sm);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.kx-hover-card-trigger:hover { color: var(--kx-color-link-hover); }
+.kx-hover-card-trigger:focus-visible { outline: none; box-shadow: var(--kx-shadow-focus); }
+
+.kx-hover-card {
+  --kx-hover-card-shift: 0px;
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + var(--kx-hover-card-offset));
+  left: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--kx-space-3);
+  width: var(--kx-hover-card-width);
+  max-width: calc(100vw - 2 * var(--kx-hover-card-viewport-inset));
+  padding: var(--kx-hover-card-padding);
+  background: var(--kx-color-bg-default);
+  color: var(--kx-color-fg-default);
+  border: var(--kx-hover-card-border-width) solid var(--kx-color-border-default);
+  border-radius: var(--kx-hover-card-radius);
+  box-shadow: var(--kx-hover-card-shadow);
+  font-family: var(--kx-font-family-sans);
+  font-size: var(--kx-hover-card-font-size);
+  font-weight: var(--kx-font-weight-regular);
+  line-height: 1.5;
+  text-align: left;
+  transform: translateX(var(--kx-hover-card-shift));
+  animation: kx-hover-card-in var(--kx-duration-fast) var(--kx-easing-standard);
+}
+.kx-hover-card[hidden] { display: none; }
+/* hover-card.js flips the card above the link when there is no room below. */
+.kx-hover-card[data-side="top"] { top: auto; bottom: calc(100% + var(--kx-hover-card-offset)); }
+/* Invisible bridge across the gap so hover isn't lost in transit. */
+.kx-hover-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: calc(var(--kx-hover-card-offset) + var(--kx-hover-card-border-width));
+}
+.kx-hover-card[data-side="top"]::before { bottom: auto; top: 100%; }
+
+.kx-hover-card-header { display: flex; align-items: center; gap: var(--kx-space-3); }
+.kx-hover-card-heading { display: flex; flex-direction: column; min-width: 0; }
+.kx-hover-card-title { font-weight: var(--kx-font-weight-semibold); overflow-wrap: anywhere; }
+.kx-hover-card-meta { color: var(--kx-color-fg-muted); font-size: var(--kx-font-size-caption); }
+.kx-hover-card-body { color: var(--kx-color-fg-muted); overflow-wrap: anywhere; }
+
+@keyframes kx-hover-card-in { from { opacity: 0; translate: 0 4px; } }
+@media (prefers-reduced-motion: reduce) { .kx-hover-card { animation: none; } }

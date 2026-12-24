@@ -1,0 +1,63 @@
+/* Kinetic — Image Viewer (a full-window <dialog> for one image at a time) */
+.kx-image-viewer {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--kx-image-viewer-background);
+  color: var(--kx-image-viewer-color);
+  font-family: var(--kx-font-family-sans);
+}
+.kx-image-viewer[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.kx-image-viewer::backdrop { background: none; }
+.kx-image-viewer-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--kx-space-1);
+  padding: max(var(--kx-image-viewer-padding), env(safe-area-inset-top)) max(var(--kx-image-viewer-padding), env(safe-area-inset-right)) var(--kx-image-viewer-padding) max(var(--kx-space-4), env(safe-area-inset-left));
+}
+.kx-image-viewer-caption { flex: 1; display: flex; gap: var(--kx-space-3); min-width: 0; margin: 0; font-size: var(--kx-font-size-body-sm); }
+.kx-image-viewer-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--kx-font-weight-medium); }
+.kx-image-viewer-count { flex: none; opacity: .8; font-variant-numeric: tabular-nums; }
+
+.kx-image-viewer :is(button, a) {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--kx-image-viewer-control);
+  height: var(--kx-image-viewer-control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--kx-image-viewer-radius);
+  background: var(--kx-image-viewer-control-background);
+  color: inherit;
+  cursor: pointer;
+}
+.kx-image-viewer :is(button, a)[hidden] { display: none; }
+.kx-image-viewer button:disabled { opacity: .4; cursor: default; }
+.kx-image-viewer button[aria-pressed="true"] { background: var(--kx-image-viewer-color); color: var(--kx-image-viewer-background); }
+@media (hover: hover) { .kx-image-viewer :is(button:not(:disabled, [aria-pressed="true"]), a):hover { background: var(--kx-image-viewer-control-hover); } }
+.kx-image-viewer :is(button, a):focus-visible { outline: 2px solid var(--kx-image-viewer-color); outline-offset: 2px; }
+
+.kx-image-viewer-stage { display: flex; min-height: 0; padding: 0 var(--kx-image-viewer-padding) max(var(--kx-image-viewer-padding), env(safe-area-inset-bottom)); overflow: hidden; outline: 0; }
+.kx-image-viewer-stage > img { max-width: 100%; max-height: 100%; margin: auto; object-fit: contain; }
+.kx-image-viewer-stage > img[hidden] { display: none; }
+.kx-image-viewer[data-smaller] img { cursor: zoom-in; }
+.kx-image-viewer[data-actual] .kx-image-viewer-stage { overflow: auto; }
+.kx-image-viewer[data-actual] img { max-width: none; max-height: none; cursor: zoom-out; }
+.kx-image-viewer-error { margin: auto; }
+.kx-image-viewer-step { position: absolute; inset-block-start: calc(50% - var(--kx-image-viewer-control) / 2); }
+.kx-image-viewer-step[data-view="previous"] { inset-inline-start: max(var(--kx-image-viewer-padding), env(safe-area-inset-left)); }
+.kx-image-viewer-step[data-view="next"] { inset-inline-end: max(var(--kx-image-viewer-padding), env(safe-area-inset-right)); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .kx-image-viewer[open] { animation: kx-image-viewer-in var(--kx-duration-base) var(--kx-easing-standard); }
+  @keyframes kx-image-viewer-in { from { opacity: 0; } }
+}
+@media (forced-colors: active) { .kx-image-viewer :is(button, a) { border: 1px solid ButtonText; } }

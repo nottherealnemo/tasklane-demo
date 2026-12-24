@@ -1,0 +1,82 @@
+/* Kinetic — Emoji Picker (search, categories and a grid of emoji; goes inside a Popover or another panel) */
+.kx-emoji-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kx-emoji-picker-gap);
+  width: var(--kx-emoji-picker-width);
+  max-width: 100%;
+  min-width: 0;
+  color: var(--kx-color-fg-default);
+  font-family: var(--kx-font-family-sans);
+}
+
+.kx-emoji-picker-groups {
+  display: flex;
+  justify-content: space-between;
+}
+.kx-emoji-picker-groups[hidden] { display: none; }
+.kx-emoji-picker-groups > button {
+  flex: 1 1 0;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: var(--kx-emoji-picker-cell);
+  padding: 0;
+  border: 0;
+  border-radius: var(--kx-emoji-picker-radius);
+  background: none;
+  color: var(--kx-color-fg-subtle);
+  cursor: pointer;
+}
+.kx-emoji-picker-groups > button[aria-pressed="true"] { background: var(--kx-color-bg-muted); color: var(--kx-color-fg-default); }
+
+/* The scroller is the offset parent, so nothing inside widens the panel. */
+.kx-emoji-picker-list {
+  position: relative;
+  height: var(--kx-emoji-picker-height);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.kx-emoji-picker-list section[hidden] { display: none; }
+.kx-emoji-picker-list h3 {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  margin: 0;
+  padding: var(--kx-space-1);
+  background: var(--kx-color-bg-default);
+  color: var(--kx-color-fg-subtle);
+  font-size: var(--kx-font-size-caption);
+  font-weight: var(--kx-font-weight-medium);
+}
+.kx-emoji-picker-list section > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--kx-emoji-picker-cell), 1fr));
+}
+.kx-emoji-picker-emoji {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: var(--kx-emoji-picker-cell);
+  padding: 0;
+  border: 0;
+  border-radius: var(--kx-emoji-picker-radius);
+  background: none;
+  color: inherit;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-size: var(--kx-emoji-picker-emoji-size);
+  line-height: 1;
+  cursor: pointer;
+  scroll-margin-top: 28px; /* clear of the category's name */
+}
+@media (hover: hover) { .kx-emoji-picker :is(.kx-emoji-picker-emoji, .kx-emoji-picker-groups > button):hover { background: var(--kx-color-bg-muted); } }
+.kx-emoji-picker :is(.kx-emoji-picker-emoji, .kx-emoji-picker-groups > button):focus-visible { outline: 2px solid var(--kx-color-border-focus); outline-offset: -2px; }
+
+/* How many were found is for screen readers; that there are none is for everyone. */
+.kx-emoji-picker-status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.kx-emoji-picker { position: relative; }
+.kx-emoji-picker-status[data-none] { inset: auto 0 calc(var(--kx-emoji-picker-height) / 2); width: auto; height: auto; clip-path: none; color: var(--kx-color-fg-subtle); font-size: var(--kx-font-size-body-sm); text-align: center; }
+
+@media (pointer: coarse) { .kx-emoji-picker { --kx-emoji-picker-cell: 44px; --kx-emoji-picker-emoji-size: 24px; } .kx-emoji-picker-groups > button { height: 44px; } }
+@media (forced-colors: active) { .kx-emoji-picker-groups > button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; } }

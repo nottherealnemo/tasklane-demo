@@ -1,0 +1,88 @@
+/* Kinetic — Alert Dialog, additive layer on Dialog (<dialog role="alertdialog">) */
+.kx-alert-dialog,
+.kx-alert-dialog[data-size="sm"],
+.kx-alert-dialog[data-size="md"],
+.kx-alert-dialog[data-size="lg"] {
+  box-sizing: border-box;
+  max-width: min(var(--kx-alert-dialog-maxWidth, var(--kx-dialog-maxWidth)), calc(100vw - var(--kx-space-8)));
+}
+
+.kx-alert-dialog::backdrop {
+  background: var(--kx-alert-dialog-backdrop, var(--kx-dialog-backdrop));
+}
+
+.kx-alert-dialog .kx-dialog-panel {
+  box-sizing: border-box;
+  border: var(--kx-alert-dialog-border-width) solid var(--kx-color-border-default);
+  border-radius: var(--kx-alert-dialog-radius, var(--kx-dialog-radius));
+  padding: var(--kx-alert-dialog-paddingY, var(--kx-dialog-paddingY)) var(--kx-alert-dialog-paddingX, var(--kx-dialog-paddingX));
+  gap: var(--kx-alert-dialog-gap, var(--kx-dialog-gap));
+  box-shadow: var(--kx-alert-dialog-shadow, var(--kx-dialog-shadow));
+}
+
+.kx-alert-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--kx-space-3);
+}
+
+.kx-alert-dialog-header > div {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--kx-space-2);
+}
+
+.kx-alert-dialog-header .kx-dialog-title {
+  color: var(--kx-color-fg-default);
+}
+
+.kx-alert-dialog[data-tone="danger"] .kx-alert-dialog-header {
+  color: color-mix(in srgb, var(--kx-color-status-danger-bg) 85%, var(--kx-color-fg-default));
+}
+
+.kx-alert-dialog[data-tone="warning"] .kx-alert-dialog-header {
+  color: color-mix(in srgb, var(--kx-color-status-warning-bg) 85%, var(--kx-color-fg-default));
+}
+
+.kx-alert-dialog[data-tone="danger"] .kx-alert-dialog-header::before,
+.kx-alert-dialog[data-tone="warning"] .kx-alert-dialog-header::before {
+  content: "";
+  flex: none;
+  width: var(--kx-alert-dialog-icon-size);
+  height: var(--kx-alert-dialog-icon-size);
+  margin-top: 3px;
+  background: currentColor;
+  -webkit-mask-repeat: no-repeat;
+          mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+          mask-size: contain;
+}
+
+.kx-alert-dialog[data-tone="warning"] .kx-alert-dialog-header::before {
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M10 2l9 15H1z' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'/><path d='M10 8v4' stroke='black' stroke-width='1.6' stroke-linecap='round'/><circle cx='10' cy='14.5' r='1' fill='black'/></svg>");
+          mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M10 2l9 15H1z' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'/><path d='M10 8v4' stroke='black' stroke-width='1.6' stroke-linecap='round'/><circle cx='10' cy='14.5' r='1' fill='black'/></svg>");
+}
+
+.kx-alert-dialog[data-tone="danger"] .kx-alert-dialog-header::before {
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><circle cx='10' cy='10' r='8' fill='none' stroke='black' stroke-width='1.5'/><path d='M10 6v5' stroke='black' stroke-width='1.6' stroke-linecap='round'/><circle cx='10' cy='14' r='1' fill='black'/></svg>");
+          mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><circle cx='10' cy='10' r='8' fill='none' stroke='black' stroke-width='1.5'/><path d='M10 6v5' stroke='black' stroke-width='1.6' stroke-linecap='round'/><circle cx='10' cy='14' r='1' fill='black'/></svg>");
+}
+
+.kx-alert-dialog-footer {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 420px) {
+  .kx-alert-dialog .kx-dialog-panel {
+    padding: var(--kx-space-5);
+  }
+  .kx-alert-dialog-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .kx-alert-dialog-footer .kx-btn {
+    width: 100%;
+  }
+}

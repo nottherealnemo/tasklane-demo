@@ -1,0 +1,93 @@
+/* Kinetic — Chat Message (one turn in a chat: what a person asked, or a reply as it is written) */
+.kx-chat-message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--kx-chat-message-gap);
+  min-width: 0;
+  color: var(--kx-color-fg-default);
+  font-family: var(--kx-font-family-sans);
+  font-size: var(--kx-chat-message-font-size);
+  line-height: var(--kx-font-leading-normal);
+  overflow-wrap: anywhere;
+  animation: kx-chat-message-in var(--kx-duration-base) var(--kx-easing-standard);
+}
+.kx-chat-message:focus { outline: none; }
+.kx-chat-message:focus-visible { outline: 2px solid var(--kx-color-border-focus); outline-offset: 4px; border-radius: var(--kx-radius-sm); }
+.kx-chat-message [hidden] { display: none; }
+
+/* What the person wrote: a soft bubble at the end of the line, exactly as typed. */
+.kx-chat-message[data-from="user"] { align-items: flex-end; }
+.kx-chat-message[data-from="user"] > .kx-chat-message-content {
+  display: block;
+  width: auto;
+  max-width: 85%;
+  padding: var(--kx-chat-message-paddingY) var(--kx-chat-message-paddingX);
+  border-radius: var(--kx-chat-message-radius);
+  background: var(--kx-color-bg-muted);
+  white-space: pre-wrap;
+}
+
+/* The reply: plain text on the surface, no box. */
+.kx-chat-message-content { display: flex; flex-direction: column; gap: var(--kx-space-3); width: 100%; min-width: 0; }
+.kx-chat-message-content:empty, .kx-chat-message-extras:empty { display: none; }
+.kx-chat-message-content :is(p, ul, ol, blockquote, pre) { margin: 0; }
+.kx-chat-message-content :is(ul, ol) { display: flex; flex-direction: column; gap: var(--kx-space-1); padding-inline-start: var(--kx-space-5); }
+.kx-chat-message-content li::marker { color: var(--kx-color-fg-subtle); }
+.kx-chat-message-heading, .kx-chat-message-content strong { font-weight: var(--kx-font-weight-semibold); }
+.kx-chat-message-content blockquote { padding-inline-start: var(--kx-space-3); border-inline-start: 2px solid var(--kx-color-border-strong); color: var(--kx-color-fg-muted); }
+.kx-chat-message-content code { padding: 1px 4px; border-radius: var(--kx-radius-sm); background: var(--kx-color-bg-muted); font-family: var(--kx-font-family-mono); font-size: 0.92em; }
+.kx-chat-message-content pre { max-width: 100%; box-sizing: border-box; overflow-x: auto; padding: var(--kx-space-3); border-radius: var(--kx-radius-md); background: var(--kx-color-bg-muted); overflow-wrap: normal; }
+.kx-chat-message-content pre code { padding: 0; background: none; white-space: pre; }
+.kx-chat-message-content a { color: var(--kx-color-link); text-decoration: underline; text-underline-offset: 2px; border-radius: var(--kx-radius-sm); }
+.kx-chat-message-content a:hover { color: var(--kx-color-link-hover); }
+.kx-chat-message-content :is(a, pre):focus-visible { outline: 2px solid var(--kx-color-border-focus); outline-offset: 2px; }
+.kx-chat-message-host { color: var(--kx-color-fg-muted); }
+
+/* Being written: a caret after the last words. */
+.kx-chat-message[data-state="writing"] > .kx-chat-message-content > :last-child:not(ul, ol, blockquote, pre)::after,
+.kx-chat-message[data-state="writing"] > .kx-chat-message-content > :is(ul, ol, blockquote):last-child > :last-child::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-inline-start: 3px;
+  vertical-align: -0.15em;
+  background: currentColor;
+  animation: kx-chat-message-blink 1s steps(2, jump-none) infinite;
+}
+
+/* Thinking: what it is doing, with three dots that take turns. */
+.kx-chat-message-thinking { display: flex; align-items: center; margin: 0; color: var(--kx-color-fg-muted); }
+.kx-chat-message-thinking::after {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 4px;
+  margin-inline-start: var(--kx-space-2);
+  background: radial-gradient(circle, currentColor 2px, transparent 2.3px) 0 0 / 6px 4px;
+  animation: kx-chat-message-dots 1.2s steps(4, jump-none) infinite;
+}
+
+.kx-chat-message-extras { display: flex; flex-direction: column; gap: var(--kx-space-3); width: 100%; min-width: 0; }
+.kx-chat-message-note { margin: 0; color: var(--kx-color-fg-muted); font-size: var(--kx-font-size-caption); }
+.kx-chat-message[data-state="failed"] > .kx-chat-message-note { color: color-mix(in srgb, var(--kx-color-status-danger-bg) 85%, var(--kx-color-fg-default)); font-size: inherit; }
+
+.kx-chat-message-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--kx-space-1); margin-inline-start: calc(-1 * var(--kx-space-2)); }
+.kx-chat-message-actions > .kx-btn { width: var(--kx-button-height-sm); padding: 0; color: var(--kx-color-fg-muted); }
+.kx-chat-message-actions > .kx-btn:hover { color: var(--kx-color-fg-default); }
+.kx-chat-message-actions > .kx-btn[aria-pressed="true"] { background: var(--kx-color-accent-bg-pressed); color: var(--kx-color-accent-fg); }
+.kx-chat-message-said:not([data-shown]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.kx-chat-message-said { color: var(--kx-color-fg-muted); font-size: var(--kx-font-size-caption); }
+
+@keyframes kx-chat-message-in { from { opacity: 0; translate: 0 6px; } }
+@keyframes kx-chat-message-blink { from { opacity: 1; } to { opacity: 0; } }
+@keyframes kx-chat-message-dots { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@media (pointer: coarse) { .kx-chat-message-actions > .kx-btn { width: 44px; height: 44px; } }
+@media (forced-colors: active) {
+  .kx-chat-message[data-from="user"] > .kx-chat-message-content { border: 1px solid CanvasText; }
+  .kx-chat-message-actions > .kx-btn[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kx-chat-message, .kx-chat-message-thinking::after, .kx-chat-message[data-state="writing"] > .kx-chat-message-content ::after { animation: none !important; }
+}
