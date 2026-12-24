@@ -53,9 +53,10 @@ const denied = t => createAccessNotice({ title: "Your role can’t change this t
 
 /* ---- the conversation ---- */
 const turns = new WeakMap(); // message → what goes with its words
+let guide = null; // what a page adds, see guideWith()
 let shown = role(), restoring = false; // shown: whose conversation is on screen
 const chat = connectConversation(panel, { async respond(prompt, reply, { signal }) {
-  const all = chat.log.messages, before = all.slice(0, all.indexOf(reply)).map(m => turns.get(m)).findLast(x => x?.about), found = answer(prompt, view(), { page: page(), place, last: before?.about });
+  const all = chat.log.messages, before = all.slice(0, all.indexOf(reply)).map(m => turns.get(m)).findLast(x => x?.about), ask = { page: page(), place, last: before?.about }, found = guide?.answer(prompt, view(), ask) ?? answer(prompt, view(), ask);
   turns.set(reply, {}); reply.thinking(found.doing); await wait(400, signal);
   const words = found.text.match(/\S+\s*/g) || [];
   for (let i = 0; i < words.length; i += 3) { if (signal.aborted) return; if (still()) { reply.append(words.slice(i).join("")); break; } reply.append(words.slice(i, i + 3).join("")); await wait(24, signal); }
@@ -102,7 +103,7 @@ function kept() {
 function draw(arriving) { // the conversation of this role, as it was left
   restoring = true; chat.clear(); const v = view(), { can: what, a } = ROLES[shown];
   pick.value = shown; $("dl").innerHTML = what(myDepts().join(" and ")).map(([k, s]) => `<div><dt>${k}</dt><dd>${s}</dd></div>`).join("");
-  empty.children[1].textContent = `I read the work ${a} may see and answer from it. I ask before I change anything.`; empty.querySelector("ul")?.remove(); empty.append(createPromptSuggestions(starters(v, page(), place)));
+  empty.children[1].textContent = `I read the work ${a} may see and answer from it. I ask before I change anything.`; empty.querySelector("ul")?.remove(); empty.append(createPromptSuggestions(guide?.starters(v) ?? starters(v, page(), place)));
   for (const turn of kept()) {
     if (turn.from === "user") { chat.log.add({ from: "user", text: turn.text }); continue; }
     const reply = chat.log.add({ from: "assistant" }), gone = Object.entries(turn.uses).some(([k, n]) => !(levelOf(k) >= n));
@@ -120,6 +121,8 @@ initChatPanels();
 const opener = document.getElementById("assistant-open");
 pick.addEventListener("change", () => { chat.stop(); setRole(pick.value); });
 onRole(() => { chat.stop(); shown = role(); draw(); opener?.removeAttribute("data-unread"); chat.log.announce(`Viewing as ${ROLES[shown].a}. This role has a conversation of its own.`); });
+/* A page can answer questions of its own first: { answer(prompt, v, { page, place, last }), starters(v) }, as in answers.js. answer() gives null for what it leaves to the others. */
+export function guideWith(g) { guide = g; if (!chat.log.messages.length) draw(true); }
 let mine = myDepts().join(); onMe(() => { const now = myDepts().join(); if (now === mine) return; mine = now; chat.stop(); draw(); }); // other departments, other answers: what is no longer open to them goes
 $(".assistant-new").addEventListener("click", () => {
   chat.stop(); const was = localStorage.getItem(`tasklane.chat.${shown}`), whose = shown; chat.clear(); keep(); fresh(); (matchMedia("(pointer: coarse)").matches ? $(".kx-conversation-log") : input).focus(); // a phone’s keyboard stays down

@@ -1,0 +1,68 @@
+/* The meeting room (meeting.html), on top of shell.css. */
+.simulated { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 12px; color: var(--muted); font-size: 12px; }
+.kx-badge.state { height: 20px; padding: 0 7px; font-size: 11px; letter-spacing: 0; text-transform: none; }
+.head h1 { overflow-wrap: anywhere; }
+#restart[hidden], #join[hidden], .bar [hidden], .note [hidden], .room-missing[hidden] { display: none; }
+.room-missing { margin: 0 0 12px; }
+
+/* The people above what they say, and the notes beside both once those keep 22rem. */
+.room { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+@container page (width >= 60rem) { .room { grid-template: auto 1fr / minmax(0, 1fr) 24rem; } .notes-card { grid-area: 1 / 2 / span 2; } .said { position: sticky; top: 12px; } }
+
+.tiles { container: tiles / inline-size; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@container page (width >= 34rem) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 124px; padding: 10px 8px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); text-align: center; }
+.tile .kx-avatar { --kx-avatar-size: 44px; font-size: 16px; }
+.tile .kx-avatar:has(svg) { background: none; color: var(--text); }
+.tile .kx-avatar svg { width: 20px; height: 20px; }
+.tile b { display: block; max-width: 100%; font-weight: 600; overflow-wrap: anywhere; } .tile a { text-decoration: none; }
+.tile small { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 18px; color: var(--muted); font-size: 12px; }
+.tile[data-away] .kx-avatar { opacity: .55; }
+.tile[data-speaking] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.tile[data-speaking] small { color: var(--text); font-weight: 500; }
+.tile[data-empty] { border-style: dashed; border-color: var(--line-strong); background: none; }
+.tile-acts { display: flex; gap: 4px; }
+.voice { display: inline-flex; align-items: center; gap: 2px; height: 12px; } .voice i { width: 2px; height: 100%; border-radius: 1px; background: currentColor; transform: scaleY(.4); }
+@media (prefers-reduced-motion: no-preference) {
+  .tile { transition: border-color var(--kx-duration-base), box-shadow var(--kx-duration-base); }
+  .voice i { animation: voice 700ms ease-in-out infinite alternate; } .voice i:nth-child(2) { animation-delay: -350ms; } .voice i:nth-child(3) { animation-delay: -150ms; }
+  @keyframes voice { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
+}
+
+/* On a phone a tile is a row, so that the talk is near the top. */
+@container page (width < 34rem) {
+  .tile { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; gap: 0 8px; min-height: 60px; padding: 8px 10px; text-align: start; }
+  .tile .kx-avatar { --kx-avatar-size: 32px; grid-row: span 2; font-size: 13px; } .tile small { justify-content: start; }
+  .tile:last-child { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; } .tile:last-child .kx-avatar { grid-row: auto; } .tile[data-empty] small { grid-column: 1 / 3; }
+  .tile:nth-last-child(2):nth-child(odd) { grid-column: 1 / -1; }
+}
+
+/* The transcript scrolls by itself, so the notes and the people keep their place. */
+.said { padding: 0; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); }
+.bar > div:last-child { display: flex; gap: 4px; min-width: 0; }
+.bar .kx-menu { width: auto; height: auto; }
+.bar small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.bar .kx-menu-item small { margin-inline-start: auto; padding-inline-start: 16px; }
+.said .kx-transcript { height: clamp(17rem, 100dvh - 34.5rem, 32rem); --kx-transcript-font-size: 13px; }
+@media (width < 30em) { .bar > div { flex: 1 0 100%; } .bar .kx-menu { margin-inline-start: auto; } /* its list opens to the left */ .said .bar { padding-inline-start: 8px; } .bar > div:first-child { padding-inline-start: 8px; } }
+
+/* Notes: each is a text field that looks like text until it is pointed at. */
+.notes-card .card-head { align-items: baseline; } .notes-card .card-head small { color: var(--muted); font-size: 12px; text-align: end; }
+.notes-card section { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.notes-card h3 { margin: 0; font-size: 13px; font-weight: 600; } .notes-card h3 span { color: var(--muted); font-weight: 500; }
+.notes-card .none { margin: 6px 0 0; color: var(--muted); } .notes-card .none[hidden] { display: none; }
+.notes-card ul { margin: 4px -8px 0; padding: 0; list-style: none; }
+.note { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+.note + .note { border-top: 1px solid var(--line); }
+.note textarea { display: block; width: 100%; min-height: var(--h); margin: 2px 0; padding: 6px 8px; border: 1px solid transparent; border-radius: var(--r-ctl); background: none; color: inherit; font: inherit; font-size: var(--kx-textarea-font-size); resize: none; overflow: hidden; field-sizing: content; }
+.note textarea:focus { outline: 0; border-color: var(--kx-color-border-focus); box-shadow: var(--kx-shadow-focus); background: var(--panel); }
+.note > .kx-btn { margin-top: 2px; color: var(--muted); }
+.note-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; padding: 0 0 6px 9px; color: var(--muted); font-size: 12px; }
+.note-foot a { display: inline-flex; align-items: center; min-height: var(--h); padding-inline: 8px; color: var(--text); font-weight: 500; text-underline-offset: 3px; }
+.note-ask { grid-column: 1 / -1; padding: 2px 8px 12px; } .note-ask:empty { display: none; }
+/* no card in the card */
+.note-ask .kx-action-confirmation { padding: 6px 0; border: 0; background: none; --kx-action-confirmation-font-size: 13px; --kx-button-height-sm: var(--h); --kx-font-size-body-sm: 13px; }
+.notes-card section > .kx-btn { margin: 2px 0 0 -8px; padding-inline: 8px; gap: 6px; color: var(--muted); font-weight: 500; }
+@media (hover: hover) and (pointer: fine) { .note textarea:hover:not(:focus) { background: var(--well); } .note > .kx-btn { opacity: 0; } .note:is(:hover, :focus-within) > .kx-btn { opacity: 1; } }
+@media (forced-colors: active) { .tile[data-speaking] { border-width: 3px; } }

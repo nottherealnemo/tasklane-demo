@@ -8,6 +8,7 @@
      Margins, vendor discounts and rebates      executives.
      Requests      a member: those their department sends or gets, their own, and those about a task they may read in full; of the rest only totals. A lead:
      and Sync      also departments, people, status and dates of the rest, and what a request is called. An executive: all. Amounts in them as above.
+     Meetings      everyone sees them. Changing and cancelling, a member: those they host. A lead: also those of the department. An executive: all (meetings.js).
      Changes       a member: tasks assigned to them. A lead: also those of the department. An executive: all. */
 import { ME, TODAY, DEPTS, team, people, tasks, byKey, commentsOn, story, when, ago, dayOf, isDone, isLate, waitsFor, holdsUp } from "./data.js";
 import { put } from "./kept.js";
@@ -15,9 +16,9 @@ import { requests, request, keyOf, taskOf, dealOf, isOpen, isLate as isOverdue, 
 import { updates, update, isNew } from "./updates.js";
 
 export const ROLES = {
-  member: { name: "Member", a: "a member", can: d => [["Work", `All of ${d}, and tasks you have or asked for. Of other departments only totals.`], ["Requests and Sync", `What ${d} asks, is asked or posts, and what is about your tasks. Of the rest only totals.`], ["Prices", "On tasks assigned to you."], ["Margins and discounts", "Not shown."], ["Changes", "Tasks assigned to you."]] },
-  lead: { name: "Department lead", a: "a department lead", can: d => [["Work", `All of ${d}, and tasks you have or asked for. Of other departments titles, people, status and dates.`], ["Requests and Sync", `What ${d} asks, is asked or posts, and what is about your tasks. Of the rest not the texts.`], ["Prices", `On tasks of ${d}, and your own.`], ["Margins and discounts", "Not shown."], ["Changes", `Tasks of ${d}, and your own.`]] },
-  exec: { name: "Executive", a: "an executive", can: () => [["Work", "All departments, in full."], ["Requests and Sync", "All."], ["Prices", "All."], ["Margins and discounts", "All."], ["Changes", "All tasks."]] }
+  member: { name: "Member", a: "a member", can: d => [["Work", `All of ${d}, and tasks you have or asked for. Of other departments only totals.`], ["Requests and Sync", `What ${d} asks, is asked or posts, and what is about your tasks. Of the rest only totals.`], ["Prices", "On tasks assigned to you."], ["Margins and discounts", "Not shown."], ["Changes", "Tasks assigned to you."], ["Meetings", "Change and cancel those you host."]] },
+  lead: { name: "Department lead", a: "a department lead", can: d => [["Work", `All of ${d}, and tasks you have or asked for. Of other departments titles, people, status and dates.`], ["Requests and Sync", `What ${d} asks, is asked or posts, and what is about your tasks. Of the rest not the texts.`], ["Prices", `On tasks of ${d}, and your own.`], ["Margins and discounts", "Not shown."], ["Changes", `Tasks of ${d}, and your own.`], ["Meetings", `Change and cancel those hosted in ${d}.`]] },
+  exec: { name: "Executive", a: "an executive", can: () => [["Work", "All departments, in full."], ["Requests and Sync", "All."], ["Prices", "All."], ["Margins and discounts", "All."], ["Changes", "All tasks."], ["Meetings", "Change and cancel all."]] }
 };
 /* Kept in this browser as tasklane.role; anything else found there counts as the role that sees least. */
 const read = () => { try { const r = JSON.parse(localStorage.getItem("tasklane.role"))?.role; return Object.hasOwn(ROLES, r) ? r : "member"; } catch { return "member"; } };

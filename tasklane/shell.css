@@ -108,9 +108,9 @@ a { color: inherit; }
 }
 @media (30em <= width < 74em) and (pointer: coarse) { .side { --in-x: 10px; } .nav a { height: 44px; } }
 /* The account menu sticks out of the rail, so it only becomes a scroller when the window is too short for it. */
-@media (30em <= width < 74em) and (height >= 35em) { .side { overflow: visible; } }
+@media (30em <= width < 74em) and (height >= 38em) { .side { overflow: visible; } }
 @media (30em <= width < 74em) and (height < 30em) { .brand { display: none; } }
-@media (30em <= width < 74em) and (height < 35em) { .me { display: none; } } /* the top bar has the same menu */
+@media (30em <= width < 74em) and (height < 38em) { .me { display: none; } } /* the top bar has the same menu */
 @media (width >= 74em) {
   .app { grid-template-columns: calc(212px + env(safe-area-inset-left)) minmax(0, 1fr); }
   .side { align-items: stretch; padding-inline: calc(12px + env(safe-area-inset-left)) 12px; }
@@ -178,6 +178,10 @@ a { color: inherit; }
   .head-actions { width: auto; }
   .head-actions > * { flex: none; }
 }
+
+/* Says that what a page does is not real */
+.simulated { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; color: var(--muted); font-size: 12px; }
+.kx-badge.state { height: 20px; padding: 0 7px; font-size: 11px; letter-spacing: 0; text-transform: none; }
 
 /* Cards */
 .card { container: card / inline-size; position: relative; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); padding: 16px; min-width: 0; }

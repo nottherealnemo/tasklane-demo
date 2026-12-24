@@ -1,0 +1,80 @@
+/* Kinetic — Alert */
+.kx-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--kx-alert-gap);
+  padding: var(--kx-alert-paddingY) var(--kx-alert-paddingX);
+  border: var(--kx-alert-border-width) solid transparent;
+  border-radius: var(--kx-alert-radius);
+  background: var(--kx-color-bg-subtle);
+  color: var(--kx-color-fg-default);
+  font-family: var(--kx-font-family-sans);
+  font-size: var(--kx-font-size-body-sm);
+  line-height: var(--kx-font-leading-normal);
+}
+
+.kx-alert::before {
+  content: "";
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  background: currentColor;
+  -webkit-mask-repeat: no-repeat;
+          mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+          mask-size: contain;
+}
+
+.kx-alert[data-tone="info"] {
+  background: color-mix(in srgb, var(--kx-color-status-info-bg) 10%, var(--kx-color-bg-default));
+  border-color: color-mix(in srgb, var(--kx-color-status-info-bg) 30%, var(--kx-color-border-default));
+  color: color-mix(in srgb, var(--kx-color-status-info-bg) 80%, var(--kx-color-fg-default));
+}
+.kx-alert[data-tone="success"] {
+  background: color-mix(in srgb, var(--kx-color-status-success-bg) 10%, var(--kx-color-bg-default));
+  border-color: color-mix(in srgb, var(--kx-color-status-success-bg) 30%, var(--kx-color-border-default));
+  color: color-mix(in srgb, var(--kx-color-status-success-bg) 85%, var(--kx-color-fg-default));
+}
+.kx-alert[data-tone="warning"] {
+  background: color-mix(in srgb, var(--kx-color-status-warning-bg) 12%, var(--kx-color-bg-default));
+  border-color: color-mix(in srgb, var(--kx-color-status-warning-bg) 30%, var(--kx-color-border-default));
+  color: color-mix(in srgb, var(--kx-color-status-warning-bg) 85%, var(--kx-color-fg-default));
+}
+.kx-alert[data-tone="danger"] {
+  background: color-mix(in srgb, var(--kx-color-status-danger-bg) 10%, var(--kx-color-bg-default));
+  border-color: color-mix(in srgb, var(--kx-color-status-danger-bg) 30%, var(--kx-color-border-default));
+  color: color-mix(in srgb, var(--kx-color-status-danger-bg) 85%, var(--kx-color-fg-default));
+}
+
+/* Tone icons — inlined SVG, masked by currentColor */
+.kx-alert[data-tone="info"]::before    { -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><circle cx='10' cy='10' r='8' fill='none' stroke='black' stroke-width='1.5'/><path d='M10 9v5' stroke='black' stroke-width='1.6' stroke-linecap='round'/><circle cx='10' cy='6.5' r='1' fill='black'/></svg>");                            mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><circle cx='10' cy='10' r='8' fill='none' stroke='black' stroke-width='1.5'/><path d='M10 9v5' stroke='black' stroke-width='1.6' stroke-linecap='round'/><circle cx='10' cy='6.5' r='1' fill='black'/></svg>"); }
+.kx-alert[data-tone="success"]::before { -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><circle cx='10' cy='10' r='8' fill='none' stroke='black' stroke-width='1.5'/><path d='M6 10.5l2.8 2.8L14 7.6' stroke='black' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>");                 mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><circle cx='10' cy='10' r='8' fill='none' stroke='black' stroke-width='1.5'/><path d='M6 10.5l2.8 2.8L14 7.6' stroke='black' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>"); }
+.kx-alert[data-tone="warning"]::before { -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M10 2l9 15H1z' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'/><path d='M10 8v4' stroke='black' stroke-width='1.6' stroke-linecap='round'/><circle cx='10' cy='14.5' r='1' fill='black'/></svg>");                 mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M10 2l9 15H1z' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'/><path d='M10 8v4' stroke='black' stroke-width='1.6' stroke-linecap='round'/><circle cx='10' cy='14.5' r='1' fill='black'/></svg>"); }
+.kx-alert[data-tone="danger"]::before  { -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><circle cx='10' cy='10' r='8' fill='none' stroke='black' stroke-width='1.5'/><path d='M7 7l6 6M13 7l-6 6' stroke='black' stroke-width='1.6' stroke-linecap='round'/></svg>");                                                                   mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><circle cx='10' cy='10' r='8' fill='none' stroke='black' stroke-width='1.5'/><path d='M7 7l6 6M13 7l-6 6' stroke='black' stroke-width='1.6' stroke-linecap='round'/></svg>"); }
+
+.kx-alert-title {
+  margin: 0 0 2px;
+  font-size: var(--kx-font-size-body-sm);
+  font-weight: var(--kx-font-weight-semibold);
+  color: inherit;
+}
+.kx-alert-body { margin: 0; color: var(--kx-color-fg-default); font-size: var(--kx-font-size-body-sm); }
+
+.kx-alert > div { flex: 1 1 auto; min-width: 0; }
+
+.kx-alert-close {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: inherit;
+  width: 24px; height: 24px;
+  border-radius: var(--kx-radius-sm);
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.kx-alert-close:hover { background: var(--kx-color-bg-muted); }
+.kx-alert-close:focus-visible { outline: none; box-shadow: var(--kx-shadow-focus); }
+
+/* display above would otherwise beat the hidden attribute. */
+.kx-alert[hidden] { display: none; }

@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+<script>/* A browser can refuse storage. Then nothing is remembered, but everything works. */
+for (const k of ["localStorage", "sessionStorage"]) try { window[k].length; } catch { Object.defineProperty(window, k, { value: { getItem: () => null, setItem() {}, removeItem() {} } }); }
+{ const t = localStorage.getItem("tasklane.theme"); if (t) document.documentElement.dataset.theme = t; }
+/* The content waits, unseen, until its own script has drawn it. A new page also takes a moment to be laid out, and a click made then, or
+   pressed on the old page and let go on this one, would be lost. The navigation keeps its place from page to page, so tasklane/leave.js
+   says where its links were and such a click still counts. Written into the page, as a file would come too late. */
+{
+  const root = document.documentElement, KEY = "tasklane.leaving", RAIL = "tasklane.rail";
+  let { to, links = [], held } = JSON.parse(sessionStorage.getItem(KEY)) || {}, pressed = null, passing = false, taken = false; // held: the link still pressed on the old page, or "" for a press elsewhere
+  const rail = sessionStorage.getItem(RAIL), start = performance.now(); sessionStorage.removeItem(KEY);
+  const early = () => links.length && "arriving" in root.dataset; // nothing of this page counts before it is styled and drawn: what is under the pointer then is not where it will be
+  const at = e => !early() ? e.target.closest?.(".nav a")?.href.replace(/#top$/, "") : links.find(([, left, top, right, bottom]) => e.clientX >= left && e.clientX <= right && e.clientY >= top && e.clientY <= bottom)?.[0];
+  const go = url => {
+    const here = location.href.split("#")[0], same = url.split("#")[0] === here;
+    if (same && !passing) { if (url !== here) location.replace(url); return; }
+    passing = url; root.dataset.arriving = "";
+    location.replace(url); // this page was only on the way, so Back does not stop here
+    if (same && url !== here) location.reload(); // back to a part of this page: that alone does not stop the page on its way in
+    setTimeout(() => { passing = false; delete root.dataset.arriving; }, 3000); // if that page never comes
+  };
+  root.dataset.arriving = ""; addEventListener("DOMContentLoaded", () => { if (!passing) delete root.dataset.arriving; });
+  addEventListener("pagehide", () => { // the page after this one needs the same help, but is not sent on to the same place twice
+    if (!passing) return;
+    sessionStorage.setItem(KEY, JSON.stringify({ to: passing === to ? undefined : passing, held, links })); if (rail) sessionStorage.setItem(RAIL, rail);
+  });
+  if (to && to !== location.href && performance.getEntriesByType("navigation")[0].type === "navigate") go(to); // clicked last, but too late for the old page to go there
+  addEventListener("pointerdown", e => { pressed = e.target.closest?.("a"); held = at(e) || ""; }, true);
+  addEventListener("pointerup", e => {
+    const from = held; held = undefined; taken = false; // each release answers for its own click only
+    if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    taken = early(); if (!taken && (performance.now() - start > 1000 || pressed && pressed === e.target.closest?.("a"))) return; // the last: a whole click, on this page
+    const link = at(e); if (link && (from ?? link) === link) go(link); // not a drag from somewhere else that ends on it
+  }, true);
+  addEventListener("pointercancel", () => held = undefined, true);
+  addEventListener("click", e => { if (taken && e.detail) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); // detail: not from a key
+}
+</script>
+<link rel="expect" href="#end" blocking="render" />
+<title>Meeting · Tasklane, a Kinetic example</title>
+<link rel="preload" href="./dist/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23141414'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./dist/tokens.css" />
+<link rel="stylesheet" href="./components/button/button.css" />
+<link rel="stylesheet" href="./components/avatar/avatar.css" />
+<link rel="stylesheet" href="./components/breadcrumb/breadcrumb.css" />
+<link rel="stylesheet" href="./components/checkbox/checkbox.css" />
+<link rel="stylesheet" href="./components/dialog/dialog.css" />
+<link rel="stylesheet" href="./components/field/field.css" />
+<link rel="stylesheet" href="./components/input/input.css" />
+<link rel="stylesheet" href="./components/textarea/textarea.css" />
+<link rel="stylesheet" href="./components/select/select.css" />
+<link rel="stylesheet" href="./components/dropdown-menu/dropdown-menu.css" />
+<link rel="stylesheet" href="./components/toast/toast.css" />
+<link rel="stylesheet" href="./components/popover/popover.css" />
+<link rel="stylesheet" href="./components/hover-card/hover-card.css" />
+<link rel="stylesheet" href="./components/status-icon/status-icon.css" />
+<link rel="stylesheet" href="./components/sheet/sheet.css" />
+<link rel="stylesheet" href="./components/emoji-picker/emoji-picker.css" />
+<link rel="stylesheet" href="./components/reactions/reactions.css" />
+<link rel="stylesheet" href="./components/attachment/attachment.css" />
+<link rel="stylesheet" href="./components/image-viewer/image-viewer.css" />
+<link rel="stylesheet" href="./components/link-card/link-card.css" />
+<link rel="stylesheet" href="./components/alert-dialog/alert-dialog.css" />
+<link rel="stylesheet" href="./components/progress/progress.css" />
+<link rel="stylesheet" href="./components/command-palette/command-palette.css" />
+<link rel="stylesheet" href="./components/badge/badge.css" />
+<link rel="stylesheet" href="./components/skeleton/skeleton.css" />
+<link rel="stylesheet" href="./components/transcript/transcript.css" />
+<link rel="stylesheet" href="./components/action-confirmation/action-confirmation.css" />
+<link rel="stylesheet" href="./components/alert/alert.css" />
+<link rel="stylesheet" href="tasklane/shell.css" />
+<link rel="stylesheet" href="tasklane/detail.css" />
+<link rel="stylesheet" href="tasklane/room.css" />
+<!-- Every script of this page, also those that other scripts ask for, so they come all at once and not one after another. The browser tests say when one is missing. -->
+<link rel="modulepreload" href="./components/access-notice/access-notice.js" />
+<link rel="modulepreload" href="./components/action-confirmation/action-confirmation.js" />
+<link rel="modulepreload" href="./components/alert-dialog/alert-dialog.js" />
+<link rel="modulepreload" href="./components/chat-message/chat-message.js" />
+<link rel="modulepreload" href="./components/chat-panel/chat-panel.js" />
+<link rel="modulepreload" href="./components/command-palette/command-palette.js" />
+<link rel="modulepreload" href="./components/conversation/conversation.js" />
+<link rel="modulepreload" href="./components/dialog/dialog.js" />
+<link rel="modulepreload" href="./components/dropdown-menu/dropdown-menu.js" />
+<link rel="modulepreload" href="./components/emoji-picker/emoji-data.js" />
+<link rel="modulepreload" href="./components/emoji-picker/emoji-picker.js" />
+<link rel="modulepreload" href="./components/hover-card/hover-card.js" />
+<link rel="modulepreload" href="./components/image-viewer/image-viewer.js" />
+<link rel="modulepreload" href="./components/link-card/link-card.js" />
+<link rel="modulepreload" href="./components/popover/popover.js" />
+<link rel="modulepreload" href="./components/prompt-composer/prompt-composer.js" />
+<link rel="modulepreload" href="./components/prompt-suggestions/prompt-suggestions.js" />
+<link rel="modulepreload" href="./components/sheet/sheet.js" />
+<link rel="modulepreload" href="./components/source-card/source-card.js" />
+<link rel="modulepreload" href="./components/status-icon/status-icon.js" />
+<link rel="modulepreload" href="./components/toast/toast.js" />
+<link rel="modulepreload" href="./components/transcript/transcript.js" />
+<link rel="modulepreload" href="./components/window-layers/window-layers.js" />
+<link rel="modulepreload" href="tasklane/account.js" />
+<link rel="modulepreload" href="tasklane/answers.js" />
+<link rel="modulepreload" href="tasklane/assistant.js" />
+<link rel="modulepreload" href="tasklane/data.js" />
+<link rel="modulepreload" href="tasklane/depts.js" />
+<link rel="modulepreload" href="tasklane/detail.js" />
+<link rel="modulepreload" href="tasklane/files.js" />
+<link rel="modulepreload" href="tasklane/filing.js" />
+<link rel="modulepreload" href="tasklane/inbox.js" />
+<link rel="modulepreload" href="tasklane/kept.js" />
+<link rel="modulepreload" href="tasklane/leave.js" />
+<link rel="modulepreload" href="tasklane/meetings.js" />
+<link rel="modulepreload" href="tasklane/parts.js" />
+<link rel="modulepreload" href="tasklane/people.js" />
+<link rel="modulepreload" href="tasklane/requests.js" />
+<link rel="modulepreload" href="tasklane/rich.js" />
+<link rel="modulepreload" href="tasklane/roles.js" />
+<link rel="modulepreload" href="tasklane/room-answers.js" />
+<link rel="modulepreload" href="tasklane/room-script.js" />
+<link rel="modulepreload" href="tasklane/room.js" />
+<link rel="modulepreload" href="tasklane/salesforce.js" />
+<link rel="modulepreload" href="tasklane/shelf.js" />
+<link rel="modulepreload" href="tasklane/shell.js" />
+<link rel="modulepreload" href="tasklane/undo.js" />
+<link rel="modulepreload" href="tasklane/updates.js" />
+<link rel="modulepreload" href="tasklane/work.js" />
+<link rel="modulepreload" href="tasklane/worklog.js" />
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side" aria-label="Workspace navigation">
+    <a class="brand" href="./"><span class="brand-mark"><svg class="i" data-lucide="list-checks" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg></span><span class="brand-text">Tasklane</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="./" aria-label="Overview"><svg class="i" data-lucide="house" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Overview</span></a>
+      <a href="inbox.html" aria-label="Inbox"><svg class="i" data-lucide="inbox" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span>Inbox</span><i class="count num" aria-hidden="true"></i></a>
+      <a href="requests.html" aria-label="Requests"><svg class="i" data-lucide="workflow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg><span>Requests</span></a>
+      <a href="sync.html" aria-label="Sync"><svg class="i" data-lucide="refresh-cw" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg><span>Sync</span></a>
+      <a href="meetings.html" aria-label="Meetings"><svg class="i" data-lucide="calendar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg><span>Meetings</span></a>
+      <a href="my-tasks.html" aria-label="My tasks"><svg class="i" data-lucide="square-check-big" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 10.656V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.344"/><path d="m9 11 3 3L22 4"/></svg><span>My tasks</span></a>
+      <a href="worklog.html" aria-label="Work log"><svg class="i" data-lucide="clock" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>Work log</span></a>
+      <a href="tasks.html" aria-label="Tasks"><svg class="i" data-lucide="list" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg><span>Tasks</span></a>
+      <a href="projects.html" aria-label="Projects"><svg class="i" data-lucide="folder" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span>Projects</span></a>
+      <a href="departments.html" aria-label="Departments"><svg class="i" data-lucide="building-complex" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/></svg><span>Departments</span></a>
+      <a href="status.html" aria-label="Status"><svg class="i" data-lucide="chart-column" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><span>Status</span></a>
+      <a href="activity.html" aria-label="Activity"><svg class="i" data-lucide="message-square" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></svg><span>Activity</span></a>
+    </nav>
+    <div class="me"><div class="kx-menu account" data-kx-menu><button class="kx-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="acc-side" aria-label="Account, Mai Nguyen"><span class="kx-avatar" data-me="initial" aria-hidden="true">M</span><span class="me-text"><span class="line"><b data-me="name">Mai Nguyen</b></span><span class="role line" data-me="role">Solutions consultant</span></span></button>
+            <ul class="kx-menu-list" id="acc-side" role="menu" aria-label="Account" hidden>
+              <li role="none"><a class="kx-menu-item" role="menuitem" href="profile.html?person=MN">Your profile</a></li>
+              <li role="none"><a class="kx-menu-item" role="menuitem" href="settings.html">Settings</a></li>
+              <li class="kx-menu-separator" role="separator"></li>
+              <li class="group" role="none">Theme</li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-choice="system">Match system</button></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="light">Light</button></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="dark">Dark</button></li>
+            </ul></div></div>
+  </aside>
+  <script>{ // on a phone the tab bar scrolls: it stays where it was on the page before (leave.js), and moves only if this page's own tab would be cut off
+    const nav = document.querySelector(".nav"), on = nav.querySelector("[aria-current]"), was = sessionStorage.getItem("tasklane.tabs"), left = on && on.offsetLeft - nav.offsetLeft, over = on && left + on.offsetWidth - nav.clientWidth;
+    if (was !== null) nav.scrollLeft = was;
+    if (on) nav.scrollLeft = was === null ? (left + over) / 2 : Math.min(left, Math.max(over, nav.scrollLeft));
+  }</script>
+  <script>document.querySelector(".nav .count").textContent = sessionStorage.getItem("tasklane.unread");
+  try { // your own name and photo, from the first frame; account.js does the rest
+    const { v, name, display, role, photo } = JSON.parse(localStorage.getItem("tasklane.me")), put = (what, ...now) => document.querySelector(`.me [data-me=${what}]`).replaceChildren(...now);
+    if (v === 1) { put("name", display || name); put("role", role); if (photo.startsWith("data:image/jpeg;base64,")) put("initial", Object.assign(new Image(), { src: photo, alt: "" })); else put("initial", [...(display || name)][0]); }
+  } catch {}
+  if (sessionStorage.getItem("tasklane.rail")) { document.getElementById("side").dataset.open = sessionStorage.getItem("tasklane.rail"); sessionStorage.removeItem("tasklane.rail"); }
+  if (sessionStorage.getItem("tasklane.toasts")) { document.body.insertAdjacentHTML("beforeend", sessionStorage.getItem("tasklane.toasts")); sessionStorage.removeItem("tasklane.toasts"); } // a toast on its way here is in the first picture; undo.js makes it work</script>
+
+  <main class="main">
+    <div class="scroll">
+      <p class="sr" role="status" id="status-text"></p>
+      <header class="topbar" id="top">
+        <nav class="kx-breadcrumb" aria-label="Breadcrumb"><ol><li><a href="./">Tasklane</a></li><li><a href="meetings.html">Meetings</a></li><li><span aria-current="page">Meeting room</span></li></ol></nav>
+        <div class="top-end">
+          <div class="kx-popover-wrap" data-align="end"><button class="kx-btn kx-popover-trigger" data-intent="ghost" data-icon type="button" id="bell" aria-haspopup="dialog" aria-expanded="false" aria-controls="notes" aria-label="Notifications, 2 new"><svg class="i" data-lucide="bell" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><span class="ping" id="ping"></span></button>
+            <div class="kx-popover notes" id="notes" role="dialog" aria-labelledby="notes-t" hidden>
+              <div class="notes-head"><h2 class="kx-popover-title" id="notes-t">Notifications</h2><button class="kx-btn" data-intent="ghost" type="button" id="read-all">Mark all read</button></div>
+              <ul id="note-list"></ul>
+            </div></div>
+          <div class="kx-menu account" data-kx-menu data-align="end"><button class="kx-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="acc-top" aria-label="Account, Mai Nguyen"><span class="kx-avatar" data-size="sm" data-me="initial" aria-hidden="true">M</span></button>
+            <ul class="kx-menu-list" id="acc-top" role="menu" aria-label="Account" hidden>
+              <li class="who" role="none"><p><b data-me="name">Mai Nguyen</b></p><p class="role" data-me="role">Solutions consultant</p></li>
+              <li role="none"><a class="kx-menu-item" role="menuitem" href="profile.html?person=MN">Your profile</a></li>
+              <li role="none"><a class="kx-menu-item" role="menuitem" href="settings.html">Settings</a></li>
+              <li class="kx-menu-separator" role="separator"></li>
+              <li class="group" role="none">Theme</li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-choice="system">Match system</button></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="light">Light</button></li>
+              <li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="dark">Dark</button></li>
+            </ul></div>
+        </div>
+      </header>
+
+      <div class="head">
+        <div>
+          <h1 id="page-title" tabindex="-1"></h1>
+          <p class="sub" id="summary"></p>
+        </div>
+        <div class="head-actions"><button class="kx-btn" data-intent="secondary" type="button" id="restart" hidden><svg class="i" data-lucide="refresh-cw" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Start again</button><button class="kx-btn" data-intent="primary" type="button" id="join"></button></div>
+      </div>
+
+      <p class="simulated"><span class="kx-badge state">Simulation</span>The talk, its translations and the notes are a script. No microphone, camera or AI is used, and nothing leaves this browser.</p>
+      <div class="kx-alert room-missing" data-tone="info" id="missing" role="note" hidden><p class="kx-alert-body"></p></div>
+
+      <div class="room">
+        <section aria-labelledby="people-t"><h2 class="sr" id="people-t">People in the meeting</h2><ul class="tiles" id="tiles"></ul></section>
+
+        <section class="card said" aria-labelledby="said-t">
+          <div class="bar">
+            <div><h2 id="said-t">Transcript <small id="said-state"></small></h2></div>
+            <div>
+              <button class="kx-btn" data-intent="ghost" type="button" id="pause" hidden></button>
+              <div class="kx-menu" data-kx-menu data-align="end" id="lang-dd"><button class="kx-btn kx-menu-trigger" data-intent="ghost" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="lang-menu"><svg class="i" data-lucide="languages" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><span><span class="sr">Language: </span><span id="lang-label"></span></span><svg class="i" data-lucide="chevron-down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
+                <ul class="kx-menu-list" role="menu" aria-label="Language of the transcript" hidden id="lang-menu"></ul></div>
+            </div>
+          </div>
+          <div class="kx-transcript" id="said">
+            <div class="kx-transcript-log" role="log" aria-live="off" aria-label="Transcript" tabindex="0"><div class="kx-transcript-empty"><p>What is said is written down here once you join.</p></div></div>
+          </div>
+        </section>
+
+        <section class="card notes-card" id="room-notes" aria-labelledby="room-notes-t">
+          <div class="card-head"><h2 id="room-notes-t" tabindex="-1">Notes</h2><small id="kept"></small></div>
+          <div id="kinds"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+<span id="end"></span>
+
+<script type="module" src="./components/dialog/dialog.js"></script>
+<script type="module" src="./components/popover/popover.js"></script>
+<script type="module">
+import { initMenus } from "./components/dropdown-menu/dropdown-menu.js";
+import { createTranscript } from "./components/transcript/transcript.js";
+import { createActionConfirmation } from "./components/action-confirmation/action-confirmation.js";
+import { showToast } from "./components/toast/toast.js";
+import { ME, TODAY, LAST, PROJECTS, team, people, tasks, byKey, day, fmt, moment, esc, addTask, change, revert, onTalk } from "./tasklane/data.js";
+import { clean } from "./tasklane/kept.js";
+import { $, $$, flow, still, onRedraw, toast } from "./tasklane/shell.js";
+import { taskDetail } from "./tasklane/detail.js";
+import { plainClick } from "./tasklane/leave.js";
+import { name, pic } from "./tasklane/people.js";
+import { guideWith } from "./tasklane/assistant.js";
+import { ROLES, role, myDepts, can, onRole } from "./tasklane/roles.js";
+import { LANGUAGES, KINDS, MOST, findMeeting, scriptOf, blank, load, save, forget } from "./tasklane/room.js";
+import { onMeetings } from "./tasklane/meetings.js";
+import { roomGuide } from "./tasklane/room-answers.js";
+
+const ICON = { join: `<svg class="i" data-lucide="arrow-right" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`, leave: `<svg class="i" data-lucide="log-out" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>`, pause: `<svg class="i" data-lucide="pause" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>`, play: `<svg class="i" data-lucide="play" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>`, sparkles: `<svg class="i" data-lucide="sparkles" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg>`, x: `<svg class="i" data-lucide="x" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`, plus: `<svg class="i" data-lucide="plus" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M12 5v14"/></svg>` };
+const asked = new URLSearchParams(location.search).get("id"), meeting = findMeeting(asked), said = createTranscript($("#said"));
+let { ids, lines } = scriptOf(meeting), cancelled = false; // cancelled: while this page was open
+let room = load(meeting, lines.length), here = false, connecting = false, paused = false, speaking = "", turn = 0; // here: you are in the meeting. turn: goes up whenever the talk has to stop or start, so what was under way before knows it is over
+const over = () => room.at === lines.length, tell = text => { $("#status-text").textContent = text; };
+function keep() { if (!save(meeting, room) && !keep.told) { keep.told = true; showToast({ title: "This browser can’t store the notes. They are gone when you close this page." }); } }
+
+/* ---- who is there ---- */
+const time = m => new Date(m * 6e4).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }), [h, min] = meeting.start.split(":").map(Number), from = h * 60 + min;
+function head() {
+  document.title = `${meeting.title} · Tasklane, a Kinetic example`; $("#page-title").textContent = meeting.title;
+  $("#summary").textContent = `${fmt(day(meeting.date), { weekday: "long", month: "long", day: "numeric" })}, ${time(from)} to ${time(from + meeting.minutes)}, hosted by ${people[meeting.hostId][0]}${meeting.project ? `. Project: ${meeting.project}` : ""}`;
+  $("#missing").hidden = !meeting.missing && !cancelled; $("#missing p").textContent = cancelled ? "This meeting was cancelled. What was said and noted stays here until you close this page." : "This meeting was cancelled or is not in this browser, so you see the sample meeting instead.";
+  const join = $("#join"); join.hidden = cancelled; join.innerHTML = here || connecting ? `${ICON.leave}Leave` : `${ICON.join}${room.at ? "Join again" : "Join meeting"}`; join.dataset.intent = here || connecting ? "secondary" : "primary"; $("#restart").hidden = cancelled || here || connecting || !room.at;
+}
+function tiles() {
+  const had = $("#tiles").contains(document.activeElement) && document.activeElement.dataset.act, gone = over() || cancelled;
+  const person = id => { const talks = speaking === id, me = id === ME, away = me ? !here : gone; return `<li class="tile" ${talks ? "data-speaking" : ""} ${away ? "data-away" : ""}>${pic(id, "lg")}<b>${name(id, `${esc(people[id][0])}${me ? " (you)" : ""}`)}</b><small>${talks ? '<span class="voice" aria-hidden="true"><i></i><i></i><i></i></span>Speaking' : me ? here ? "In the meeting" : connecting ? "Joining" : room.at ? "You left" : "Not joined yet" : gone ? "Left" : id === meeting.hostId ? "Host" : "In the meeting"}</small></li>`; };
+  $("#tiles").innerHTML = ids.map(person).join("") + (room.assistant ? `<li class="tile"><span class="kx-avatar" aria-hidden="true">${ICON.sparkles}</span><b>Assistant</b><div class="tile-acts"><button class="kx-btn" data-intent="secondary" type="button" data-act="ask">Ask</button><button class="kx-btn" data-icon data-intent="ghost" type="button" data-act="remove" aria-label="Remove the assistant from the meeting" title="Remove from the meeting">${ICON.x}</button></div></li>`
+    : `<li class="tile" data-empty><small>The assistant is not here</small><button class="kx-btn" data-intent="secondary" type="button" data-act="add">${ICON.plus}Add assistant</button></li>`);
+  if (had) ($(`#tiles [data-act="${had}"]`) || $("#tiles [data-act]")).focus({ preventScroll: true });
+}
+function bar() {
+  const b = $("#pause"); b.hidden = !here || over(); b.innerHTML = paused ? `${ICON.play}Resume` : `${ICON.pause}Pause`; b.title = paused ? "Go on writing down what is said" : "Stop writing down what is said";
+  $("#said-state").textContent = connecting ? "Connecting" : here ? over() ? "The talk is over" : paused ? "Paused" : "Live" : room.at ? over() ? "Complete" : "You left before the end" : "";
+  $("#kept").textContent = here ? "Written as you talk" : room.saved ? `Saved ${moment(room.saved)}` : "";
+}
+const draw = () => { head(); tiles(); bar(); };
+$("#tiles").addEventListener("click", e => {
+  const act = e.target.closest("[data-act]")?.dataset.act; if (!act) return; if (act === "ask") { if (!$("#assistant").open) $("#assistant-open").click(); return; }
+  room.assistant = act === "add"; keep(); tiles(); tell(room.assistant ? "The assistant joined the meeting" : "The assistant left the meeting"); guideWith(guide);
+});
+const guide = roomGuide(() => ({ here: room.assistant, title: meeting.title, project: meeting.project, said: lines.slice(0, room.at).map(l => ({ who: l.who, text: l.text.en })), notes: room.notes })); guideWith(guide);
+
+/* ---- what is said ---- */
+const heard = []; // the lines on the page: { line, text }
+const wait = ms => new Promise(r => setTimeout(r, still() ? Math.min(ms, 400) : ms)), calledNow = id => people[id][0];
+function translate({ line, text }, busy) { const lang = room.language; line.translate(lang === "en" ? null : busy ? { busy } : { text: text[lang], lang }); }
+let switched = 0;
+async function speakIn(lang) {
+  if (lang === room.language) return; room.language = lang; keep(); language(); const mine = ++switched;
+  if (lang !== "en" && !still() && heard.length) { for (const l of heard) translate(l, true); await wait(500); if (mine !== switched) return; }
+  for (const l of heard) translate(l); tell(lang === "en" ? "Showing the original" : `Translated into ${LANGUAGES.find(l => l[0] === lang)[2]}`);
+}
+function language() { $("#lang-label").textContent = LANGUAGES.find(l => l[0] === room.language)[1]; $("#lang-label").lang = room.language; for (const i of $$("#lang-menu [data-lang]")) i.setAttribute("aria-checked", String(i.dataset.lang === room.language)); }
+function past() { said.clear(); heard.length = 0; for (const { who, text, time } of lines.slice(0, room.at)) { const l = { line: said.add({ name: calledNow(who), time, text: text.en, lang: "en", done: true }), text }; l.line.el.style.animation = "none"; heard.push(l); translate(l); } }
+
+/* The talk, from where it was. One line after the other, word by word; a line that was cut off by leaving is said again next time. */
+let resume = () => {};
+async function talk() {
+  const mine = ++turn, going = async ms => { await wait(ms); while (paused && mine === turn) await new Promise(r => resume = r); return mine === turn; };
+  while (!over()) {
+    if (!await going(700)) return; const { who, text, time, notes } = lines[room.at];
+    speaking = who; tiles(); const line = said.add({ name: calledNow(who), time, lang: "en" }), words = text.en.match(/\S+\s*/g);
+    const cut = () => line.remove();
+    if (still()) { line.append(text.en); if (!await going(400)) { cut(); return; } } else for (const w of words) { line.append(w); if (!await going(170 + 14 * w.length)) { cut(); return; } }
+    line.finish(); const l = { line, text }; heard.push(l); room.at++; speaking = ""; if (room.language !== "en") { const at = switched; translate(l, true); setTimeout(() => { if (at === switched && line.el.isConnected) translate(l); }, still() ? 0 : 500); }
+    if (notes.length) { const no = room.at; flow($("#room-notes"), () => { room.notes.push(...notes.map((n, i) => ({ id: `s${no}-${i}`, task: "", ...n }))); notesDraw(); }); tell(`Noted: ${notes.map(n => n.text).join(" ")}`); }
+    keep(); draw();
+  }
+}
+async function join() {
+  connecting = true; const mine = ++turn; draw(); if (!room.at) said.loading(true); await wait(900); said.loading(false); if (mine !== turn) return;
+  connecting = false; here = true; paused = false; draw(); tell("You joined the meeting"); talk();
+}
+function leave() {
+  turn++; const was = here; connecting = here = paused = false; speaking = ""; resume(); said.loading(false); if (was) { room.saved = Date.now(); keep(); } draw();
+  if (was && !cancelled) showToast({ title: "You left the meeting. The notes are saved in this browser." });
+}
+$("#join").addEventListener("click", () => here || connecting ? leave() : join());
+$("#pause").addEventListener("click", () => { paused = !paused; if (paused) speaking = ""; else resume(); draw(); tell(paused ? "Transcript paused" : "Transcript goes on"); });
+$("#restart").addEventListener("click", () => {
+  const was = structuredClone(room), set = next => { turn++; room = next; past(); flow($("#room-notes"), notesDraw); language(); draw(); }; forget(meeting); set({ ...blank(meeting), language: room.language, assistant: room.assistant }); $("#join").focus();
+  showToast({ title: "The meeting starts from the beginning, without its notes", action: { label: "Undo", onAction() { if (here || connecting) { here = connecting = paused = false; speaking = ""; said.loading(false); resume(); } set(was); keep(); } } });
+});
+addEventListener("pagehide", () => { if (here) { room.saved = Date.now(); keep(); } });
+
+/* ---- the notes ---- */
+$("#kinds").innerHTML = KINDS.map(([k, title, add]) => `<section aria-labelledby="k-${k}" data-kind="${k}"><h3 id="k-${k}">${title} <span class="num"></span></h3><p class="none">${{ summary: "No summary yet.", decision: "No decisions yet.", action: "No action items yet." }[k]}</p><ul></ul><button class="kx-btn" data-intent="ghost" type="button" data-add="${k}">${ICON.plus}${add}</button></section>`).join("");
+const rows = new Map(), asking = new Map(), NAME = { summary: "Summary", decision: "Decision", action: "Action item" }; // rows: note → its line. asking: note → the card that waits for a yes
+const fit = t => { if (!CSS.supports("field-sizing", "content")) { t.style.height = "auto"; t.style.height = `${t.scrollHeight + 2}px`; } };
+function row(n) {
+  const li = document.createElement("li"); li.className = "note"; li.dataset.key = `n-${n.id}`; li.dataset.id = n.id;
+  li.innerHTML = `<textarea rows="1" maxlength="${MOST}" aria-label="${NAME[n.kind]}"></textarea><button class="kx-btn" data-icon data-intent="ghost" type="button" data-remove aria-label="Delete this note" title="Delete">${ICON.x}</button>${n.kind === "action" ? '<div class="note-foot"><span></span><span class="note-do"></span></div><div class="note-ask"></div>' : ""}`; return li;
+}
+function notesDraw() {
+  for (const [id, li] of rows) if (!room.notes.some(n => n.id === id)) { li.remove(); rows.delete(id); asking.delete(id); }
+  for (const [k] of KINDS) {
+    const box = $(`[data-kind="${k}"]`), own = room.notes.filter(n => n.kind === k), ul = box.querySelector("ul"); box.querySelector("h3 span").textContent = own.length || ""; box.querySelector(".none").hidden = own.length > 0;
+    own.forEach((n, i) => {
+      let li = rows.get(n.id); if (!li) rows.set(n.id, li = row(n)); if (ul.children[i] !== li) ul.insertBefore(li, ul.children[i] ?? null);
+      const t = li.querySelector("textarea"); if (t !== document.activeElement && t.value !== n.text) t.value = n.text; fit(t); if (k !== "action") return;
+      const made = byKey(n.task), foot = li.querySelector(".note-do"), html = asking.has(n.id) ? "" : made ? `<a href="task.html?task=${made.key}" data-task="${made.key}" aria-label="Open the task ${made.key}">${made.key}</a>` : n.text ? '<button class="kx-btn" data-intent="secondary" type="button" data-make>Create task</button>' : "";
+      li.querySelector(".note-foot > span").textContent = `${people[n.who][0]}${n.who === ME ? " (you)" : ""}, ${n.due === TODAY ? "today" : fmt(n.due)}`; if (foot.dataset.now !== html) { foot.dataset.now = html; foot.innerHTML = html; }
+    });
+  }
+}
+const noteOf = el => room.notes.find(n => n.id === el.closest("[data-id]")?.dataset.id);
+function add(kind) {
+  const n = { id: `u${Date.now()}`, kind, text: "", who: kind === "action" ? ME : "", due: kind === "action" ? TODAY + 7 : 0, task: "" }; flow($("#room-notes"), () => { room.notes.push(n); notesDraw(); }); rows.get(n.id).querySelector("textarea").focus();
+}
+function remove(n, quiet) {
+  const i = room.notes.indexOf(n); if (i < 0) return; const kind = n.kind, next = rows.get(n.id).nextElementSibling, held = rows.get(n.id).contains(document.activeElement);
+  flow($("#room-notes"), () => { room.notes.splice(i, 1); notesDraw(); }); keep(); if (held) (next?.querySelector("textarea") || $(`[data-add="${kind}"]`)).focus({ preventScroll: true });
+  if (!quiet) showToast({ title: "Note deleted", action: { label: "Undo", onAction() { flow($("#room-notes"), () => { room.notes.splice(Math.min(i, room.notes.length), 0, n); notesDraw(); }); keep(); } } });
+}
+const box = $("#kinds");
+box.addEventListener("input", e => { if (!e.target.matches("textarea")) return; const n = noteOf(e.target); n.text = clean(e.target.value, MOST); fit(e.target); keep(); if (n.kind === "action") { asking.get(n.id)?.refresh(); notesDraw(); } });
+box.addEventListener("keydown", e => { // a line is one note: Enter goes on with the next
+  if (!e.target.matches("textarea") || e.key !== "Enter" || e.isComposing || e.keyCode === 229) return; e.preventDefault(); const n = noteOf(e.target); if (n.text) add(n.kind);
+});
+box.addEventListener("focusout", e => { if (!e.target.matches("textarea")) return; const n = noteOf(e.target); if (!n) return; if (!n.text && !e.relatedTarget?.closest?.(`[data-id="${n.id}"]`) && !asking.has(n.id)) setTimeout(() => { if (!n.text) remove(n, true); }); else e.target.value = n.text; });
+box.addEventListener("click", e => {
+  const b = e.target.closest("button, a"); if (!b) return; if (b.dataset.add) { add(b.dataset.add); return; } const n = noteOf(b); if (!n) return;
+  if ("remove" in b.dataset) remove(n, !n.text); else if ("make" in b.dataset) ask(n); else if (b.dataset.task && plainClick(e)) { const t = byKey(b.dataset.task); if (t) { e.preventDefault(); openTask(t, { back: () => rows.get(n.id)?.querySelector("a") || $("#room-notes-t") }); } }
+});
+
+/* An action item becomes a task only after a yes, and only as far as the role goes: a task given to someone is one this role could change. */
+const mayGive = who => can("change", { who, by: ME, dept: team[who].depts[0] }), REFUSED = () => `As ${ROLES[role()].a} you can make tasks for ${role() === "member" ? "yourself" : `yourself and people in ${myDepts().join(" and ")}`} only. To ask someone else, send their department a request.`;
+const DAYS = Array.from({ length: LAST - TODAY + 1 }, (_, i) => TODAY + i).map(n => ({ value: String(n), label: fmt(n, { weekday: "short", month: "short", day: "numeric" }), group: fmt(n, { month: "long" }) }));
+function ask(n) {
+  if (asking.has(n.id)) return; const li = rows.get(n.id), done = () => { asking.delete(n.id); };
+  const card = createActionConfirmation({ title: "Create this task?", confirmLabel: "Create task",
+    fields: [{ name: "project", label: "Project", options: PROJECTS.map(p => ({ value: p.name, label: p.name })), value: meeting.project, placeholder: "Choose a project" }, { name: "who", label: "Assigned to", options: Object.keys(team).map(id => ({ value: id, label: `${people[id][0]}${id === ME ? " (you)" : ""}` })), value: n.who }, { name: "due", label: "Due", options: DAYS, value: String(n.due) }],
+    review({ project, who }) { const missing = !n.text ? "What is to be done? Write it in the note first." : !project ? "Which project does it belong to?" : !mayGive(who) ? REFUSED() : ""; return { title: "Create this task?", body: clean(n.text, 80), changes: [{ label: "Department", to: team[who].depts[0] }], missing, wrong: !project ? ["project"] : ["who"] }; } });
+  asking.set(n.id, card); flow($("#room-notes"), () => { notesDraw(); li.querySelector(".note-ask").replaceChildren(card.el); }); card.el.focus({ preventScroll: true }); card.el.scrollIntoView({ block: "nearest" });
+  card.decision.then(yes => {
+    const { project, who, due } = card.values, held = card.el.contains(document.activeElement) || document.activeElement === document.body, end = () => { flow($("#room-notes"), () => { done(); card.el.remove(); notesDraw(); }); if (held) (rows.get(n.id)?.querySelector("[data-make], [data-task]") || $("#room-notes-t")).focus({ preventScroll: true }); };
+    if (!yes || !room.notes.includes(n)) { end(); return; } if (!mayGive(who)) { end(); showToast({ title: "Your role may not make this task. Nothing was created." }); return; } // the role can be another one by now
+    const title = clean(n.text, 80), from = `From the meeting “${meeting.title}” on ${fmt(day(meeting.date), { month: "long", day: "numeric" })}.`, [t, what] = addTask(title, project, +due, "todo", { who, dept: team[who].depts[0], desc: [{ k: "p", of: [...title === n.text ? [] : [[{ t: n.text }]], [{ t: from }]] }] });
+    n.task = t.key; n.who = who; n.due = +due; keep(); end(); toast(`${t.key} created for ${who === ME ? "you" : people[who][0]}`, () => { revert(what); notesDraw(); }, t, what);
+  });
+}
+onRole(() => { for (const card of asking.values()) card.refresh(); });
+const openTask = taskDetail({ row: () => $("#room-notes-t"), changed: () => notesDraw(), save(t, next, text, later) { const what = change(t, next); if (later) later($("#room-notes-t")); toast(text, () => { revert(what); }, t, what); } });
+
+$("#lang-menu").innerHTML = LANGUAGES.map(([k, own, en]) => `<li role="none"><button class="kx-menu-item" type="button" role="menuitemradio" tabindex="-1" data-lang="${k}" aria-checked="false"><span lang="${k}">${own}</span>${en ? `<small>${en}</small>` : ""}</button></li>`).join(""); initMenus($("#lang-dd").parentElement);
+$("#lang-dd").addEventListener("kx-menu-select", e => speakIn(e.detail.item.dataset.lang));
+/* The meeting was changed or cancelled in another tab, or an Undo here took that back. */
+onMeetings(() => {
+  const now = findMeeting(meeting.missing ? asked : meeting.id); if (meeting.missing) { if (!now.missing && !here && !connecting) location.reload(); return; }
+  const was = cancelled, held = document.activeElement === $("#join") || document.activeElement === $("#restart"); cancelled = now.missing;
+  if (cancelled) { if (here || connecting) leave(); draw(); if (!was) { if (held) $("#page-title").focus(); tell("This meeting was cancelled"); } return; }
+  if (!was && Object.keys(now).every(k => String(now[k]) === String(meeting[k]))) return;
+  const { language: lang, assistant } = room.booked; Object.assign(meeting, now); ({ ids, lines } = scriptOf(meeting)); room.booked = blank(meeting).booked;
+  if (assistant !== meeting.assistant) { room.assistant = meeting.assistant; guideWith(guide); } if (lang !== meeting.language) speakIn(meeting.language);
+  keep(); if (!here) past(); draw(); if (!was) tell("This meeting was changed");
+});
+/* Another tab changed the notes of this meeting: taken over, unless you are in the meeting here or typing. */
+addEventListener("storage", e => { if (e.storageArea !== localStorage || e.key !== null && e.key !== `tasklane.room.${meeting.id}` || here || connecting || asking.size || box.contains(document.activeElement)) return; room = load(meeting, lines.length); past(); notesDraw(); language(); draw(); });
+onRedraw(draw); onTalk(() => { notesDraw(); draw(); });
+past(); notesDraw(); language(); draw();
+</script>
+</body>
+</html>

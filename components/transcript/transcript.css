@@ -1,0 +1,36 @@
+/* Kinetic — Transcript (what people say, line by line, with a translation) */
+.kx-transcript { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; color: var(--kx-color-fg-default); font-family: var(--kx-font-family-sans); font-size: var(--kx-transcript-font-size); line-height: var(--kx-font-leading-normal); }
+.kx-transcript-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--kx-transcript-padding); scrollbar-width: thin; scrollbar-color: var(--kx-color-border-strong) transparent; }
+.kx-transcript-log:focus-visible { outline: 2px solid var(--kx-color-border-focus); outline-offset: -2px; }
+.kx-transcript-list { display: flex; flex-direction: column; gap: var(--kx-transcript-gap); margin: 0; padding: 0; list-style: none; }
+.kx-transcript-list:empty { display: none; }
+.kx-transcript-line { overflow-wrap: anywhere; }
+.kx-transcript-line p { margin: 0; }
+.kx-transcript-line p[hidden] { display: none; }
+.kx-transcript-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--kx-space-2); }
+.kx-transcript-name { font-weight: var(--kx-font-weight-semibold); }
+.kx-transcript-time { color: var(--kx-color-fg-subtle); font-size: var(--kx-font-size-caption); font-variant-numeric: tabular-nums; }
+.kx-transcript-text { min-height: 1lh; }
+.kx-transcript-line[data-translated] .kx-transcript-text { color: var(--kx-color-fg-subtle); font-size: var(--kx-font-size-caption); }
+.kx-transcript-translation .kx-skeleton { width: 70%; margin-block: calc((1lh - var(--kx-skeleton-text-height)) / 2); }
+
+/* The line being written ends in a mark that blinks. */
+.kx-transcript-line[data-state="live"] .kx-transcript-text::after { content: ""; display: inline-block; width: 2px; height: 1em; margin-inline-start: 2px; vertical-align: -0.12em; background: currentColor; animation: kx-transcript-blink 1s steps(2, jump-none) infinite; }
+@keyframes kx-transcript-blink { to { opacity: 0; } }
+
+.kx-transcript-empty { color: var(--kx-color-fg-subtle); }
+.kx-transcript-empty[hidden], .kx-transcript-loading[hidden] { display: none; }
+.kx-transcript-empty > p { margin: 0; }
+.kx-transcript-loading { display: grid; gap: var(--kx-transcript-gap); }
+.kx-transcript-list:not(:empty) + .kx-transcript-loading { margin-block-start: var(--kx-transcript-gap); }
+.kx-transcript-loading .kx-skeleton:first-child { width: 7rem; }
+
+.kx-transcript-jump.kx-btn { position: absolute; inset-inline: 0; bottom: var(--kx-space-2); width: max-content; margin-inline: auto; background: var(--kx-color-bg-elevated); box-shadow: var(--kx-shadow-md); }
+.kx-transcript-status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .kx-transcript-line { animation: kx-transcript-in var(--kx-duration-slow) var(--kx-easing-emphasized) backwards; }
+  @keyframes kx-transcript-in { from { opacity: 0; transform: translateY(8px); } }
+}
+@media (prefers-reduced-motion: reduce) { .kx-transcript-line[data-state="live"] .kx-transcript-text::after { animation: none; } }
+@media (pointer: coarse) { .kx-transcript-jump.kx-btn { height: 44px; } }

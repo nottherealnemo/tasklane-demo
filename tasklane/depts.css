@@ -25,7 +25,7 @@ a.kx-badge.dept:focus-visible { outline: 2px solid var(--ink); outline-offset: 2
 #person-menu { width: max-content; max-width: calc(100vw - 32px); max-height: min(27rem, 64dvh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 
 /* A touch rail is too tall for the account next to them in a short window; the top bar has the same menu. */
-@media (30em <= width < 74em) and (height < 40em) and (pointer: coarse) { .me { display: none; } .side { overflow-y: auto; } }
+@media (30em <= width < 74em) and (height < 45em) and (pointer: coarse) { .me { display: none; } .side { overflow-y: auto; } }
 
 /* Profile and hover card */
 .profile-head .depts { margin-top: 8px; } .profile-head .depts a { position: relative; } @media (pointer: coarse) { .profile-head .depts { gap: 22px 8px; padding-block: 4px; } .profile-head .depts a::after { content: ""; position: absolute; inset: -11px -2px; } }

@@ -1,0 +1,29 @@
+/* The Meetings page (meetings.html). Sizes are those of shell.css, departments those of depts.css. */
+.meet-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 12px; }
+.meet-bar .kx-menu { height: auto; } .meet-bar .kx-menu > .kx-btn { background: var(--card); }
+.meet-bar .group { padding: 4px 12px; color: var(--muted); font-size: 12px; }
+
+/* The calendar beside what comes next, once the calendar keeps 45rem next to 18rem (64rem). */
+.meetings { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+@container page (width >= 64rem) { .meetings { grid-template-columns: minmax(0, 1fr) 18rem; } }
+.kx-event-calendar { --kx-event-calendar-font-size: 13px; } .card .kx-event-calendar-title { display: block; font-size: 14px; }
+.kx-event-calendar-event { --kx-event-calendar-event-color: var(--dept); }
+
+#next .lines li { grid-template-columns: minmax(0, 1fr) auto; } #next .lines { margin-top: 4px; }
+#next .lines a { grid-area: 1 / 2 / span 2; align-self: center; z-index: 1; } #next .lines small { grid-column: 1; text-align: start; }
+#next .with { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; } #next .kx-avatar-group { --kx-avatar-group-overlap: 2px; }
+#next-more { margin: 8px 0 -6px -8px; padding-inline: 8px; }
+.helper { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; } .helper svg.i { width: 14px; height: 14px; }
+
+#meeting .facts { grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); margin: 0; } #meeting .facts dd { align-items: start; } #meeting .helper { color: inherit; font-size: inherit; }
+#meeting .kx-dialog-footer { flex-wrap: wrap; } #meeting [data-f="close"] { margin-inline-end: auto; }
+.attending h3 { margin: 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+.attending ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 10px 16px; margin: 10px 0 0; padding: 0; list-style: none; }
+.attending li { display: flex; align-items: start; gap: 8px; } .attending li > div { min-width: 0; } .attending .person { text-decoration: none; } .attending small { color: var(--muted); font-size: 12px; } .attending .depts { margin-top: 4px; }
+
+.kx-dialog .row.when { grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr)); }
+.kx-dialog .row.when + .kx-field-error { display: block; margin-top: 6px; } .kx-dialog .kx-field-error[hidden] { display: none !important; }
+.invite { min-width: 0; margin: 0; padding: 0; border: 0; } .invite legend { padding: 0; } .invite > .kx-field-hint { margin: 6px 0 0; } .invite > .kx-field-hint:empty { display: none; }
+.invite-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 4px 16px; margin-top: 4px; }
+.invite-list .kx-check { display: flex; align-items: start; gap: 8px; min-height: var(--h); padding-block: 6px; font-size: 13px; } .invite-list .kx-check-box { margin-top: 3px; }
+#book .kx-switch { width: 100%; padding: 0; } #book .kx-field-hint { display: block; }

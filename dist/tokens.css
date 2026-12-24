@@ -552,6 +552,12 @@
   --kx-table-head-background: var(--kx-color-bg-subtle);
   --kx-table-row-alternate: var(--kx-color-bg-default);
 }
+/* transcript */
+:root, [data-theme] {
+  --kx-transcript-gap: 16px;
+  --kx-transcript-padding: 16px;
+  --kx-transcript-font-size: 14px;
+}
 /* editable-table */
 :root, [data-theme] {
   --kx-editable-table-radius: 14px;
@@ -560,6 +566,16 @@
   --kx-editable-table-row-minHeight: 40px;
   --kx-editable-table-cell-paddingX: 12px;
   --kx-editable-table-cell-paddingY: 10px;
+}
+/* event-calendar */
+:root, [data-theme] {
+  --kx-event-calendar-border-width: 1px;
+  --kx-event-calendar-font-size: 14px;
+  --kx-event-calendar-title-font-size: 16px;
+  --kx-event-calendar-event-font-size: 12px;
+  --kx-event-calendar-event-radius: 6px;
+  --kx-event-calendar-cell-height: 104px;
+  --kx-event-calendar-hour-height: 56px;
 }
 /* breadcrumb */
 :root, [data-theme] {

@@ -7,6 +7,7 @@ import { openTask } from "./detail.js";
 import { name, pic } from "./people.js";
 import { leave } from "./leave.js";
 import "./requests.js"; // its notifications
+import "./meetings.js"; // Undo of what was changed on the Meetings page
 
 const $ = s => document.querySelector(s);
 const short = s => { const all = [...s]; return all.length > 120 ? `${all.slice(0, 119).join("").trimEnd()}…` : s; };

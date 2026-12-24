@@ -1,0 +1,27 @@
+/* Kinetic — Skeleton */
+.kx-skeleton {
+  display: block;
+  height: var(--kx-skeleton-text-height);
+  border-radius: var(--kx-skeleton-radius);
+  background: var(--kx-color-bg-muted);
+  animation: kx-skeleton-pulse var(--kx-skeleton-duration) var(--kx-easing-standard) infinite;
+}
+.kx-skeleton[data-shape="circle"] { border-radius: var(--kx-radius-pill); }
+.kx-skeleton[data-shape="block"]  { border-radius: var(--kx-radius-md); }
+
+/* Stack of text lines; the last line is shorter so it reads as a paragraph. */
+.kx-skeleton-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kx-skeleton-gap);
+}
+.kx-skeleton-group > .kx-skeleton:last-child:not(:first-child) { width: 60%; }
+
+@keyframes kx-skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kx-skeleton { animation: none; }
+}

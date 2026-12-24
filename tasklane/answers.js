@@ -9,10 +9,10 @@
 import { ME, TODAY, FIRST, LAST, DEPTS, PROJECTS, STATUS, PRIO, team, people, me, day, fmt, statusName, prioName } from "./data.js";
 import { ROLES } from "./roles.js";
 
-const flat = s => s.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").replace(/[’‘]/g, "'").toLowerCase();
-const say = s => String(s).replace(/[*`]/g, "").replace(/\[/g, "(").replace(/\]/g, ")").replace(/https?:\/\//gi, "").replace(/\s+/g, " ").trim(); // no marks and no addresses: it is somebody's text, not the assistant's
+export const flat = s => s.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").replace(/[’‘]/g, "'").toLowerCase();
+export const say = s => String(s).replace(/[*`]/g, "").replace(/\[/g, "(").replace(/\]/g, ")").replace(/https?:\/\//gi, "").replace(/\s+/g, " ").trim(); // no marks and no addresses: it is somebody's text, not the assistant's
 const many = (n, one, more = `${one}s`) => `${n || "no"} ${n === 1 ? one : more}`, big = s => s[0].toUpperCase() + s.slice(1);
-const list = a => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`;
+export const list = a => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`;
 const full = n => fmt(n, { month: "long", day: "numeric" }), dated = n => n === TODAY ? "today" : n === TODAY + 1 ? "tomorrow" : full(n);
 const whoIs = id => id === ME ? "you" : say(people[id][0]), first = t => `**${say(t.title)}**`, linked = t => `[${say(t.title)}](task.html?task=${t.key})`; // a short answer links the task in its words, a list of tasks has cards
 const dueOf = t => t.done ? "Completed" : t.late ? `Due ${fmt(t.due)}, ${many(TODAY - t.due, "day")} late` : `Due ${t.due === TODAY ? "today" : t.due === TODAY + 1 ? "tomorrow" : fmt(t.due)}`;

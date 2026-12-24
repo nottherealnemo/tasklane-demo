@@ -12,6 +12,8 @@
      tasklane.me                    { v, name, display, email, role, depts, zone, week, off, photo }   see loadMe()
      tasklane.role, tasklane.chat.<role>   whom you view the demo as, and what the assistant was asked and said; see roles.js and assistant.js
      tasklane.worklog.*, tasklane.filed.*   the Work log and what was filed from it; see worklog.js and salesforce.js
+     tasklane-meetings-v1           the meetings; see meetings.js
+     tasklane.room.<meeting>        a meeting as you left it: how far it was, its notes and your choices there; see room.js
      tasklane.view.tasks            the Tasks page as it was last left, written like its address: "group=project&sort=title" */
 const V = 1, KEY = /^tasklane\.(task|log|comment|deleted|react|read|unread|archive|snooze)\.(.+)$/;
 export const isKept = key => key === null || KEY.test(key); // null: everything was cleared
