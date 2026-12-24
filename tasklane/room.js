@@ -15,6 +15,8 @@ export const KINDS = [["summary", "Summary", "Add to summary"], ["decision", "De
 const isWho = id => typeof id === "string" && Object.hasOwn(team, id), isLanguage = l => LANGUAGES.some(x => x[0] === l);
 /* The meeting with this id, or the sample. missing: it was asked for and is not there. */
 export function findMeeting(id) { const found = id && meeting(id); return { project: "", ...found || meeting(SAMPLE), missing: !!id && !found }; }
+/* Whose camera is on. A part of the script too: what is shown of them is a drawing. */
+const NO_CAMERA = ["NR", "QP"]; export const cameraOn = id => !NO_CAMERA.includes(id);
 /* Who is there, the host first, and what they say: { who, text: { en, vi, … }, time, notes }. time: where in the talk it comes. */
 export function scriptOf(m) {
   const sample = m.id === SAMPLE, seats = [...new Set([m.hostId, ...m.attendeeIds])], ids = [...new Set([...seats, ...sample ? HANDOVER.map(l => l.who) : [], ME])], who = w => typeof w === "number" ? seats[w % seats.length] : w; let clock = 0;

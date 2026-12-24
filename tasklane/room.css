@@ -1,15 +1,18 @@
 /* The meeting room (meeting.html), on top of shell.css. */
-.simulated { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 12px; color: var(--muted); font-size: 12px; }
+.simulated { display: block; margin: 0 0 12px; line-height: 20px; color: var(--muted); font-size: 12px; }
 .kx-badge.state { height: 20px; padding: 0 7px; font-size: 11px; letter-spacing: 0; text-transform: none; }
 .head h1 { overflow-wrap: anywhere; }
 #restart[hidden], #join[hidden], .bar [hidden], .note [hidden], .room-missing[hidden] { display: none; }
 .room-missing { margin: 0 0 12px; }
+.simulated .kx-badge { margin-inline-end: 8px; vertical-align: top; }
+.cam { display: flex; gap: 4px; } .cam[hidden], .cam [hidden] { display: none; } .cam > .kx-btn { flex: 1; } .head-actions .cam .kx-menu-trigger { width: var(--h); }
+#cam-menu { max-width: min(20rem, 100vw - 2 * var(--pad)); } #cam-menu span { overflow: hidden; text-overflow: ellipsis; }
 
 /* The people above what they say, and the notes beside both once those keep 22rem. */
 .room { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
 @container page (width >= 60rem) { .room { grid-template: auto 1fr / minmax(0, 1fr) 24rem; } .notes-card { grid-area: 1 / 2 / span 2; } .said { position: sticky; top: 12px; } }
 
-.tiles { container: tiles / inline-size; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tiles { container: tiles / inline-size; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 8px; }
 @container page (width >= 34rem) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 124px; padding: 10px 8px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); text-align: center; }
 .tile .kx-avatar { --kx-avatar-size: 44px; font-size: 16px; }
@@ -22,9 +25,38 @@
 .tile[data-speaking] small { color: var(--text); font-weight: 500; }
 .tile[data-empty] { border-style: dashed; border-color: var(--line-strong); background: none; }
 .tile-acts { display: flex; gap: 4px; }
+.tile-name { display: contents; }
+/* With a camera on, the picture fills the tile and the name lies on it. Your own is larger until you join, to see how you look. */
+.tile[data-cam] { align-items: flex-start; justify-content: flex-end; padding: 6px; }
+.tile[data-cam] > .kx-avatar { display: none; }
+.tile[data-cam] .tile-name { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; max-width: 100%; padding: 1px 8px; border-radius: var(--r-ctl); background: var(--card); text-align: start; }
+.tile[data-cam] small:has(> .lone) { position: absolute; }
+.tile[data-preview] { grid-column: span 2; grid-row: span 2; }
+.stage { container-type: size; position: absolute; inset: 0; overflow: hidden; border-radius: calc(var(--r-card) - 1px); background: var(--well); }
+.stage video { display: block; width: 100%; height: 100%; object-fit: cover; } .stage video[data-mirror] { transform: scaleX(-1); }
+.tile[data-speaking] .stage { inset: 1px; }
+/* The others are drawn with plain shapes, each in a colour of their own. They are nobody's likeness. */
+.stage[data-look] { --hue: 250; --skin: oklch(86% .05 var(--hue)); --hair: oklch(38% .06 var(--hue)); --shirt: oklch(56% .1 var(--hue)); background: oklch(93% .025 var(--hue)); forced-color-adjust: none; }
+.stage[data-look="1"] { --hue: 155; } .stage[data-look="2"] { --hue: 20; } .stage[data-look="3"] { --hue: 90; } .stage[data-look="4"] { --hue: 230; } .stage[data-look="5"] { --hue: 320; } .stage[data-look="6"] { --hue: 60; } .stage[data-look="7"] { --hue: 285; }
+[data-theme="dark"] .stage[data-look] { background: oklch(32% .03 var(--hue)); --hair: oklch(24% .05 var(--hue)); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .stage[data-look] { background: oklch(32% .03 var(--hue)); --hair: oklch(24% .05 var(--hue)); } }
+.figure { position: absolute; left: 50%; bottom: 0; width: 80cqh; height: 88cqh; margin-left: -40cqh; }
+.figure i { position: absolute; left: 50%; translate: -50% 0; }
+.figure .body { bottom: -6cqh; width: 78cqh; height: 36cqh; border-radius: 34cqh 34cqh 0 0; background: var(--shirt); }
+.figure .neck { bottom: 24cqh; width: 13cqh; height: 16cqh; border-radius: 0 0 7cqh 7cqh; background: color-mix(in oklab, var(--skin), var(--hair) 14%); }
+.figure .hair { bottom: 43cqh; width: 41cqh; height: 38cqh; border-radius: 21cqh 21cqh 12cqh 12cqh; background: var(--hair); }
+.figure .face { bottom: 34cqh; width: 33cqh; height: 38cqh; border-radius: 11cqh 14cqh 17cqh 17cqh; background: var(--skin); }
+.figure .eyes { bottom: 53cqh; width: 17cqh; height: 4cqh; background: radial-gradient(circle at 2cqh 50%, var(--hair) 1.8cqh, transparent 2cqh), radial-gradient(circle at calc(100% - 2cqh) 50%, var(--hair) 1.8cqh, transparent 2cqh); }
+.figure .mouth { bottom: 42cqh; width: 9cqh; height: 3cqh; border-radius: 1cqh 1cqh 5cqh 5cqh; background: var(--hair); }
+.stage:is([data-look="2"], [data-look="6"], [data-look="5"]) .hair { bottom: 27cqh; height: 54cqh; } /* long hair */
+.stage:is([data-look="1"], [data-look="7"]) .hair { bottom: 52cqh; width: 37cqh; height: 26cqh; } /* short hair */
 .voice { display: inline-flex; align-items: center; gap: 2px; height: 12px; } .voice i { width: 2px; height: 100%; border-radius: 1px; background: currentColor; transform: scaleY(.4); }
 @media (prefers-reduced-motion: no-preference) {
   .tile { transition: border-color var(--kx-duration-base), box-shadow var(--kx-duration-base); }
+  .stage { animation: stage 260ms cubic-bezier(.2,0,0,1) backwards; } @keyframes stage { from { opacity: 0; } }
+  .figure { animation: sway 5s ease-in-out infinite alternate; } .figure .eyes { animation: blink 4.6s linear infinite; } .tile:nth-child(even) .figure, .tile:nth-child(even) .eyes { animation-delay: -2.3s; }
+  .tile[data-speaking] .figure .mouth { animation: talk 260ms ease-in-out infinite alternate; }
+  @keyframes sway { from { transform: translateX(-1.2cqh) rotate(-.8deg); } to { transform: translateX(1.2cqh) rotate(.8deg); } } @keyframes blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.1); } } @keyframes talk { to { transform: scale(.8, 2.2); } }
   .voice i { animation: voice 700ms ease-in-out infinite alternate; } .voice i:nth-child(2) { animation-delay: -350ms; } .voice i:nth-child(3) { animation-delay: -150ms; }
   @keyframes voice { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
 }
@@ -33,8 +65,10 @@
 @container page (width < 34rem) {
   .tile { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; gap: 0 8px; min-height: 60px; padding: 8px 10px; text-align: start; }
   .tile .kx-avatar { --kx-avatar-size: 32px; grid-row: span 2; font-size: 13px; } .tile small { justify-content: start; }
+  .tile[data-cam] { display: flex; min-height: 104px; padding: 6px; } .tile[data-preview] { grid-column: 1 / -1; grid-row: auto; aspect-ratio: 16 / 9; }
   .tile:last-child { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; } .tile:last-child .kx-avatar { grid-row: auto; } .tile[data-empty] small { grid-column: 1 / 3; }
   .tile:nth-last-child(2):nth-child(odd) { grid-column: 1 / -1; }
+  .tiles:has([data-preview]) .tile:nth-last-child(2):nth-child(odd):not([data-preview]) { grid-column: auto; } .tiles:has([data-preview]) .tile:nth-last-child(2):nth-child(even) { grid-column: 1 / -1; } /* the preview has a row of its own */
 }
 
 /* The transcript scrolls by itself, so the notes and the people keep their place. */
