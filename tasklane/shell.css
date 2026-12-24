@@ -79,6 +79,16 @@ a { color: inherit; }
   html { scroll-padding-bottom: calc(var(--tabbar) + var(--safe-b) + 8px); }
   .kx-toast-region { bottom: calc(var(--tabbar) + var(--safe-b) + 12px); }
 }
+/* With data-toast-room the page ends above a toast, so it never lies over something to press. --toasts: how high they are (undo.js). On a phone they get a bar of their own on the tab bar. */
+@media (width >= 30em) {
+  .app[data-toast-room]:has(~ .kx-toast-region > .kx-toast) > .main { margin-bottom: calc(max(var(--kx-toast-inset), var(--safe-b)) + var(--toasts, 0px) + 8px); }
+  @media (prefers-reduced-motion: no-preference) { .app[data-toast-room] > .main { transition: margin-bottom var(--kx-duration-base) var(--kx-easing-emphasized); } }
+}
+@media (width < 30em) {
+  html:has(.app[data-toast-room] ~ .kx-toast-region > .kx-toast) { scroll-padding-bottom: calc(var(--tabbar) + var(--safe-b) + var(--toasts, 0px) + 8px); }
+  .app[data-toast-room]:has(~ .kx-toast-region > .kx-toast) { padding-bottom: calc(var(--tabbar) + var(--safe-b) + var(--toasts, 0px)); }
+  .app[data-toast-room] ~ .kx-toast-region:has(> .kx-toast) { inset-inline: 0; bottom: calc(var(--tabbar) + var(--safe-b) + 1px); width: auto; padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left)); border-top: 1px solid var(--line); background: var(--panel); pointer-events: auto; }
+}
 /* A touch keyboard takes about 40% of the screen, so the tab bar gives its space back while you type. */
 @media (width < 30em) and (pointer: coarse) { .app:has(#q:focus) .side { display: none; } }
 

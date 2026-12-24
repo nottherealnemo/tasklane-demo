@@ -176,8 +176,8 @@
 #task-sheet[data-pane=""] .kx-sheet-header { display: none; }
 #task-sheet[data-pane=""] .kx-sheet-body { padding: 16px; margin: 0; }
 #task-sheet[data-pane="full"] { height: auto; } #task-sheet[data-pane="full"] .kx-sheet-panel { gap: 16px; }
-#task-sheet[data-pane="full"] .kx-sheet-body { overflow: visible; } #task-sheet[data-pane="full"] .task-id { display: none; }
-@media (width >= 30em) { #task-sheet[data-pane="full"] #ts-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } } /* the bar above says it already; on phones there is no such bar */
+#task-sheet[data-pane="full"] .kx-sheet-body { overflow: visible; } #task-sheet[data-pane="full"] .task-id { line-height: var(--h); }
+@container page (width >= 32rem) { #task-sheet[data-pane="full"] .task-id { display: none; } #task-sheet[data-pane="full"] #ts-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } } /* the breadcrumb says both already; where it does not fit (shell.css) they show here */
 #task { width: 100%; max-width: 76rem; margin-top: 12px; } #task-sheet[data-pane="full"] #t-title { font-size: 24px; }
 
 /* How many are unread, at Inbox in the navigation: at the end of a line with its name, on the icon where there is only that. */

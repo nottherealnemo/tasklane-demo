@@ -126,7 +126,7 @@ for (const k of ["localStorage", "sessionStorage"]) try { window[k].length; } ca
 <link rel="modulepreload" href="tasklane/worklog.js" />
 </head>
 <body>
-<div class="app">
+<div class="app" data-toast-room>
   <aside class="side" id="side" aria-label="Workspace navigation">
     <a class="brand" href="./"><span class="brand-mark"><svg class="i" data-lucide="list-checks" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg></span><span class="brand-text">Tasklane</span></a>
     <nav class="nav" aria-label="Main">

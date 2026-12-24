@@ -3,6 +3,7 @@ import { showToast } from "../components/toast/toast.js";
 import { undos, revert } from "./data.js";
 const TIME = 10000, SHORT = 5000, waiting = [], seated = new WeakSet(), region = () => document.querySelector(".kx-toast-region");
 region()?.replaceChildren(); // only a picture of them until now (leave.js)
+new ResizeObserver(([{ target }]) => document.documentElement.style.setProperty("--toasts", `${target.offsetHeight}px`)).observe(region()); // for [data-toast-room] in shell.css
 let watch = null;
 function seat() { // a toast can wait for room first: its entry gets it, and its time starts, when it is put up
   for (const t of region().children) {
