@@ -1,5 +1,7 @@
 /* Going to another page: the old content fades, then the next page's content arrives (.scroll in the styles). The navigation is not part of
    that, so it stays on top, still and in use: a second click on the way simply goes there instead. The script in the head of each page is the other half. */
+/* The next page is asked for while a mouse rests on its link, or from the press on, so it is often here before the old content has gone. A browser that does not know this asks on the click. */
+document.head.append(Object.assign(document.createElement("script"), { type: "speculationrules", textContent: JSON.stringify({ prefetch: [{ where: { selector_matches: ".nav a" }, eagerness: "moderate" }] }) }));
 let going = null, fade = null, sent = false, held;
 const stay = () => { fade?.cancel(); going = fade = null; sent = false; };
 export function leave(url) {

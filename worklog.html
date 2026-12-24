@@ -73,6 +73,53 @@ for (const k of ["localStorage", "sessionStorage"]) try { window[k].length; } ca
 <link rel="stylesheet" href="tasklane/shell.css" />
 <link rel="stylesheet" href="tasklane/detail.css" />
 <link rel="stylesheet" href="tasklane/worklog.css" />
+<!-- Every script of this page, also those that other scripts ask for, so they come all at once and not one after another. The browser tests say when one is missing. -->
+<link rel="modulepreload" href="./components/access-notice/access-notice.js" />
+<link rel="modulepreload" href="./components/action-confirmation/action-confirmation.js" />
+<link rel="modulepreload" href="./components/alert-dialog/alert-dialog.js" />
+<link rel="modulepreload" href="./components/chat-message/chat-message.js" />
+<link rel="modulepreload" href="./components/chat-panel/chat-panel.js" />
+<link rel="modulepreload" href="./components/command-palette/command-palette.js" />
+<link rel="modulepreload" href="./components/conversation/conversation.js" />
+<link rel="modulepreload" href="./components/dialog/dialog.js" />
+<link rel="modulepreload" href="./components/dropdown-menu/dropdown-menu.js" />
+<link rel="modulepreload" href="./components/editable-table/editable-table.js" />
+<link rel="modulepreload" href="./components/emoji-picker/emoji-data.js" />
+<link rel="modulepreload" href="./components/emoji-picker/emoji-picker.js" />
+<link rel="modulepreload" href="./components/hover-card/hover-card.js" />
+<link rel="modulepreload" href="./components/image-viewer/image-viewer.js" />
+<link rel="modulepreload" href="./components/link-card/link-card.js" />
+<link rel="modulepreload" href="./components/popover/popover.js" />
+<link rel="modulepreload" href="./components/prompt-composer/prompt-composer.js" />
+<link rel="modulepreload" href="./components/prompt-suggestions/prompt-suggestions.js" />
+<link rel="modulepreload" href="./components/sheet/sheet.js" />
+<link rel="modulepreload" href="./components/source-card/source-card.js" />
+<link rel="modulepreload" href="./components/status-icon/status-icon.js" />
+<link rel="modulepreload" href="./components/toast/toast.js" />
+<link rel="modulepreload" href="./components/window-layers/window-layers.js" />
+<link rel="modulepreload" href="tasklane/account.js" />
+<link rel="modulepreload" href="tasklane/answers.js" />
+<link rel="modulepreload" href="tasklane/assistant.js" />
+<link rel="modulepreload" href="tasklane/data.js" />
+<link rel="modulepreload" href="tasklane/depts.js" />
+<link rel="modulepreload" href="tasklane/detail.js" />
+<link rel="modulepreload" href="tasklane/files.js" />
+<link rel="modulepreload" href="tasklane/filing.js" />
+<link rel="modulepreload" href="tasklane/inbox.js" />
+<link rel="modulepreload" href="tasklane/kept.js" />
+<link rel="modulepreload" href="tasklane/leave.js" />
+<link rel="modulepreload" href="tasklane/parts.js" />
+<link rel="modulepreload" href="tasklane/people.js" />
+<link rel="modulepreload" href="tasklane/requests.js" />
+<link rel="modulepreload" href="tasklane/rich.js" />
+<link rel="modulepreload" href="tasklane/roles.js" />
+<link rel="modulepreload" href="tasklane/salesforce.js" />
+<link rel="modulepreload" href="tasklane/shelf.js" />
+<link rel="modulepreload" href="tasklane/shell.js" />
+<link rel="modulepreload" href="tasklane/undo.js" />
+<link rel="modulepreload" href="tasklane/updates.js" />
+<link rel="modulepreload" href="tasklane/work.js" />
+<link rel="modulepreload" href="tasklane/worklog.js" />
 </head>
 <body>
 <div class="app">
