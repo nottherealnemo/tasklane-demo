@@ -1,0 +1,57 @@
+/* The frame of a page: its header and layout with skeletons where the content goes. It lies over the content, so nobody sees a blank page.
+   The page itself shows it until its script has drawn the content (data-arriving). The page before shows it from the click on (data-waiting):
+   it has every page's frame ready, see leave.js. So all of its styles are here, and none may need a file that only one page has. */
+.main { position: relative; }
+.frame { container: page / inline-size; position: fixed; z-index: 9; /* under the navigation */ inset: 0; box-sizing: border-box; overflow: hidden; visibility: hidden; pointer-events: none; background: var(--panel);
+  padding: max(12px, env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right)) var(--pad) max(var(--pad), env(safe-area-inset-left)); --kx-skeleton-text-height: 10px;
+  --blank: color-mix(in srgb, var(--text) 9%, transparent); /* seen as well in dark, where the usual one is almost the color of a card */ }
+.frame .kx-skeleton { flex: none; width: var(--w, 100%); max-width: 100%; background: var(--blank); }
+@media (width >= 30em) { .frame { position: absolute; display: flex; flex-direction: column; padding: var(--pad); scrollbar-gutter: stable; scrollbar-width: thin; padding-right: calc(var(--pad) - 4px); margin-right: 4px; } }
+:root:is([data-arriving], [data-waiting]) .frame { visibility: visible; pointer-events: auto; }
+/* The content is there: the frame fades off it. */
+@media (prefers-reduced-motion: no-preference) { :root:not([data-arriving], [data-waiting]) .frame { animation: frame-gone 200ms; } }
+@keyframes frame-gone { from { visibility: visible; } to { visibility: visible; opacity: 0; } }
+
+/* The header, as high as the real one */
+.f-top, .f-end, .f-head, .f-tools, .f-tools > span, .f-row, .f-cells { display: flex; align-items: center; gap: 8px; }
+.f-top { min-height: var(--h); }
+.f-top .kx-breadcrumb { flex: none; }
+.f-end { flex: 1; min-width: 0; justify-content: flex-end; }
+.f-ctl.kx-skeleton { height: var(--h); border-radius: var(--r-ctl); }
+.f-search.kx-skeleton { flex: 1; }
+.f-square.kx-skeleton { width: var(--h); }
+.f-round.kx-skeleton { width: var(--size, 28px); height: var(--size, 28px); border-radius: 50%; }
+.f-head { flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; margin: 22px 0 18px; }
+.f-head > :first-child { min-width: 0; max-width: 100%; }
+.f-title { margin: 0; font-size: clamp(1.375rem, 1.2772rem + 0.4348vw, 1.625rem); font-weight: 650; letter-spacing: -.02em; line-height: 1.45; }
+.f-title > .kx-skeleton { height: .8em; margin-block: .325em; }
+.f-head .f-sub.kx-skeleton { margin: 8px 0 5px; }
+.f-actions { display: flex; gap: 8px; width: 100%; }
+.f-actions > .kx-skeleton { flex: 1; }
+.f-tools { flex-wrap: wrap; justify-content: space-between; gap: 10px 16px; margin-bottom: 12px; }
+.f-tools > span { min-width: 0; max-width: 100%; overflow: hidden; }
+
+/* The content */
+.f-grid { display: grid; gap: 12px; margin-bottom: 12px; }
+.f-card { min-width: 0; overflow: hidden; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); }
+.f-card > * + * { margin-top: var(--apart, 14px); }
+.f-row { min-height: 40px; gap: 12px; }
+.f-card > .f-row { padding-block: 10px; }
+.f-card > .f-row + .f-row { margin-top: 0; border-top: 1px solid var(--line); }
+.f-text { flex: 1; min-width: 0; display: grid; gap: 8px; }
+.f-bar.kx-skeleton { height: 26px; border-radius: 8px; }
+.f-chart.kx-skeleton { height: var(--tall); border-radius: 0; mask: repeating-linear-gradient(90deg, #000 0 calc((100% + 8px) / var(--of) - 8px), transparent 0 calc((100% + 8px) / var(--of))); } /* in columns */
+.f-ring { width: 130px; height: 130px; margin-inline: auto; box-sizing: border-box; border: 16px solid var(--blank); border-radius: 50%; }
+.f-four { grid-template-columns: 1fr 1fr; }
+.f-wide { display: none; }
+
+@container page (width >= 32rem) { .f-search.kx-skeleton { flex: 0 1 260px; } .f-wide { display: block; } }
+@container page (width < 32rem) { .f-ask.kx-skeleton { width: var(--h); } }
+@container page (width >= 39rem) { .f-actions { width: auto; } .f-actions > .kx-skeleton { flex: none; } }
+@container page (width >= 44rem) { .f-four { grid-template-columns: repeat(4, 1fr); } }
+@container page (width >= 52rem) {
+  .f-pair { grid-template-columns: 1fr 1fr; } .f-main { grid-template-columns: minmax(0, 7fr) minmax(0, 3.4fr); }
+  .f-split { flex: 1; gap: 0; grid-template-columns: 22rem minmax(0, 1fr); min-height: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden; }
+  .f-split > .f-card { border: 0; border-radius: 0; } .f-split > :first-child { background: var(--app); border-inline-end: 1px solid var(--line); }
+}
+@container page (width < 52rem) { .f-split > :last-child:not(:first-child) { display: none; } }
