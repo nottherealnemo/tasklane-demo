@@ -28,6 +28,7 @@ addEventListener("pointerdown", e => { // on the way the press is enough: this p
 });
 addEventListener("pagehide", () => {
   sessionStorage.setItem("tasklane.tabs", document.querySelector(".nav").scrollLeft); // where the tab bar of a phone stood
+  sessionStorage.setItem("tasklane.tab-widths", JSON.stringify(matchMedia("(width < 30em)").matches ? [...document.querySelectorAll(".nav a")].map(a => a.getBoundingClientRect().width) : [])); // and how wide each tab was
   if (!going) return;
   const region = document.querySelector(".kx-toast-region:has(.kx-toast-action)")?.cloneNode(true);
   if (region) { for (const t of [...region.children]) if (t.querySelector(".kx-toast-action") && !("leaving" in t.dataset)) t.style.animation = "none"; else t.remove(); sessionStorage.setItem("tasklane.toasts", region.outerHTML); } // so it is there from the first frame

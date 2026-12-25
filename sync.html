@@ -156,9 +156,13 @@ for (const k of ["localStorage", "sessionStorage"]) try { window[k].length; } ca
             </ul></div></div>
   </aside>
   <script>{ // on a phone the tab bar scrolls: it stays where it was on the page before (leave.js), and moves only if this page's own tab would be cut off
-    const nav = document.querySelector(".nav"), on = nav.querySelector("[aria-current]"), was = sessionStorage.getItem("tasklane.tabs"), left = on && on.offsetLeft - nav.offsetLeft, over = on && left + on.offsetWidth - nav.clientWidth;
+    // The font can come after this. Its stand-in is wider, so until then each tab is as wide as it was on the page before; else the bar would jump.
+    const nav = document.querySelector(".nav"), tabs = nav.querySelectorAll("a"), widths = matchMedia("(width < 30em)").matches && JSON.parse(sessionStorage.getItem("tasklane.tab-widths")) || [];
+    tabs.forEach((a, i) => a.style.width = widths[i] + "px");
+    const on = nav.querySelector("[aria-current]"), was = sessionStorage.getItem("tasklane.tabs"), left = on && on.offsetLeft - nav.offsetLeft, over = on && left + on.offsetWidth - nav.clientWidth;
     if (was !== null) nav.scrollLeft = was;
     if (on) nav.scrollLeft = was === null ? (left + over) / 2 : Math.min(left, Math.max(over, nav.scrollLeft));
+    if (widths.length) document.fonts.ready.then(() => tabs.forEach(a => a.style.width = ""));
   }</script>
   <script>document.querySelector(".nav .count").textContent = sessionStorage.getItem("tasklane.unread");
   try { // your own name and photo, from the first frame; account.js does the rest
