@@ -2,6 +2,20 @@
    that, so it stays on top, still and in use: a second click on the way simply goes there instead. The script in the head of each page is the other half. */
 /* The next page is asked for while a mouse rests on its link, or from the press on, so it is often here before the old content has gone. A browser that does not know this asks on the click. */
 document.head.append(Object.assign(document.createElement("script"), { type: "speculationrules", textContent: JSON.stringify({ prefetch: [{ where: { selector_matches: ".nav a" }, eagerness: "moderate" }] }) }));
+/* The next page gets the font from this one, as its file can come after the first picture and the letters would change. Read once for each tab, from the browser's own copy; without room for it the file does it alone. */
+const keepFonts = async () => {
+  const kept = JSON.parse(sessionStorage.getItem("tasklane.fonts")) || [], faces = [...document.fonts]; // the ones from the styles first, in their order
+  const come = [...document.styleSheets].flatMap(s => [...s.cssRules].filter(r => r instanceof CSSFontFaceRule)).map((rule, i) => ({ rule, face: faces[i] }))
+    .filter(({ face }) => face.status === "loaded" && !kept.some(k => k.unicodeRange === face.unicodeRange));
+  if (!come.length) return;
+  const more = await Promise.all(come.map(async ({ rule, face: { weight, unicodeRange } }) => {
+    const file = await fetch(new URL(rule.style.getPropertyValue("src").match(/url\("(.+?)"\)/)[1], rule.parentStyleSheet.href), { cache: "force-cache" });
+    if (!file.ok) throw file;
+    return { weight, unicodeRange, data: btoa(Array.from(new Uint8Array(await file.arrayBuffer()), b => String.fromCharCode(b)).join("")) };
+  }));
+  sessionStorage.setItem("tasklane.fonts", JSON.stringify([...kept, ...more]));
+};
+document.fonts.ready.then(keepFonts).catch(() => {});
 let going = null, fade = null, sent = false, held;
 const stay = () => { fade?.cancel(); going = fade = null; sent = false; };
 export function leave(url) {

@@ -6,6 +6,8 @@
 <script>/* A browser can refuse storage. Then nothing is remembered, but everything works. */
 for (const k of ["localStorage", "sessionStorage"]) try { window[k].length; } catch { Object.defineProperty(window, k, { value: { getItem: () => null, setItem() {}, removeItem() {} } }); }
 { const t = localStorage.getItem("tasklane.theme"); if (t) document.documentElement.dataset.theme = t; }
+/* The font as the page before had it (leave.js), so the first picture is drawn in it. From its file it can come later, and the letters would change under your eyes. */
+for (const { data, ...as } of JSON.parse(sessionStorage.getItem("tasklane.fonts")) || []) document.fonts.add(new FontFace("Hanken Grotesk", Uint8Array.from(atob(data), c => c.charCodeAt()), as));
 /* The content waits, unseen, until its own script has drawn it. A new page also takes a moment to be laid out, and a click made then, or
    pressed on the old page and let go on this one, would be lost. The navigation keeps its place from page to page, so tasklane/leave.js
    says where its links were and such a click still counts. Written into the page, as a file would come too late. */
